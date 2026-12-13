@@ -1,0 +1,68 @@
+# Review: <PR id> – <title>
+
+- Date: <…>
+- Author: <…>
+- Base / head: <base branch> @ <merge-base sha> … <head sha>   ← reviewed head commit
+- Entry: A (own feature) | B (colleague request)
+- Depth: light | standard | full – <reason>
+- Kind: first review | re-review (previous: <file>, head <sha>)
+- Reference: concept.md | PR description/ticket
+
+## Recommendation
+
+**<ready to merge | ready once CI/HW evidence is in | changes required | needs fundamental discussion>**
+
+<2–3 sentences of reasoning>
+
+## Blockers
+
+1. **<short title>** — `<file:line>`
+   <problem, why it matters> → suggestion: <…>
+
+## Notes
+
+- `<file:line>` <…>
+
+## Requirements
+
+| REQ | Implemented in | Evidence | Status |
+|---|---|---|---|
+
+<or: No formal requirements – checked against <reference> | not checked (depth light)>
+
+Requirement sources and external documents still to update: <…>
+
+## Tests and checks
+
+| What | Result |
+|---|---|
+| CI / remote checks (<job>, commit <sha>) | |
+| Build | |
+| Unit tests | |
+| Local checks (new findings) | |
+| HW regression / HW evidence | |
+| Documentation (complete, correct) | |
+
+## Not checked
+
+- <e.g. due to depth, missing access, missing HW evidence>
+
+## Re-review: status of previous findings
+
+- <finding> — fixed | open | no longer relevant
+
+---
+
+## Comments to copy (entry B only)
+
+### Summary comment
+
+<short summary for the PR: overall impression, key points, request for HW evidence if needed>
+
+### `<file>` line <n>
+
+<comment: what, why, suggestion>
+
+### `<file>` line <n>
+
+<…>

@@ -1,0 +1,14 @@
+{
+  "name": "entwicklung-workflow",
+  "description": "Personal development workflows (skills + agents) for Claude Code.",
+  "owner": {
+    "name": "lauer"
+  },
+  "plugins": [
+    {
+      "name": "dev-workflow",
+      "source": "./plugins/dev-workflow",
+      "description": "Feature workflow: concept (with optional research) -> implementation per work package with concept check, requirements check, quality gate and tests; PR review."
+    }
+  ]
+}
