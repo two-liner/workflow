@@ -11,10 +11,11 @@
 ## Handoff
 
 - Status: in progress | done
-- Resume at: preparation | depth | environment | checks | report | afterwards | –
+- Resume at: preparation | depth | environment | checks | report | selection | fix | –
 - Review environment: <path | none>
+- Selection (entry A): <finding numbers to fix, decisions on concept/requirements, given in <session | invocation> | none | open | –>
 - Open decisions: <… | none>
-- Sessions: <session id: peak <tokens> of <window> (<n> %), ended | handed over | compacted>, one per session
+- Sessions: <session id (review | fix): peak <tokens> of <window> (<n> %), ended | handed over | compacted>, one per session
 - Next command: </dev-workflow:pr-review <PR> | what the user has to do first>
 
 ## Recommendation
@@ -45,7 +46,7 @@ Requirement sources and external documents still to update: <…>
 
 | What | Result |
 |---|---|
-| CI / remote checks (<job>, commit <sha>) | |
+| CI / remote checks (<job>, commit <sha>) – without remote CI: local test-runner run on <sha> | |
 | Build | |
 | Unit tests | |
 | Local checks (new findings) | |

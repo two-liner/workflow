@@ -1,5 +1,5 @@
 {
-  "description": "Context guard: tells the main session to hand over at its context threshold and marks auto compaction (scripts/context_guard.py)",
+  "description": "Context guard: tells the main session to hand over at its context threshold and marks auto compaction (scripts/context_guard.py). One command for sh and PowerShell: sh runs up to `exit 0`, PowerShell skips that part as a <# #> comment; both start Python only when .workflow/project.md exists.",
   "hooks": {
     "PostToolUse": [
       {
@@ -7,7 +7,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" post-tool-use; python \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" post-tool-use; exit 0",
+            "command": "echo `# <#` >/dev/null; [ -f \"${CLAUDE_PROJECT_DIR}/.workflow/project.md\" ] && { python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" post-tool-use 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" post-tool-use 2>/dev/null; }; exit 0 #> > $null; if (Test-Path -LiteralPath \"$env:CLAUDE_PROJECT_DIR/.workflow/project.md\") { python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" post-tool-use 2>$null; if ($LASTEXITCODE -ne 0) { python \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" post-tool-use 2>$null } }; exit 0",
+            "async": true,
             "timeout": 10
           }
         ]
@@ -19,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" pre-compact; python \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" pre-compact; exit 0",
+            "command": "echo `# <#` >/dev/null; [ -f \"${CLAUDE_PROJECT_DIR}/.workflow/project.md\" ] && { python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" pre-compact 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" pre-compact 2>/dev/null; }; exit 0 #> > $null; if (Test-Path -LiteralPath \"$env:CLAUDE_PROJECT_DIR/.workflow/project.md\") { python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" pre-compact 2>$null; if ($LASTEXITCODE -ne 0) { python \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" pre-compact 2>$null } }; exit 0",
             "timeout": 10
           }
         ]

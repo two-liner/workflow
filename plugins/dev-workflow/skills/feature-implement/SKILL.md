@@ -361,5 +361,7 @@ entry in the log of `progress.md` (template). Steps: `traceability`,
    - create the PR with the platform CLI from `project.md`, e.g.
      `gh pr create --title "<title>" --body-file <feature folder>/pr-description.md`
    - then the **PR review** process (`/dev-workflow:pr-review <PR>`): it runs
-     once the PR exists and CI has run on the head commit, and checks the
-     feature as a whole including CI result and HW regression.
+     once the PR exists – if a check in `project.md` runs `remote` or `both`,
+     once CI has run on the head commit; without remote CI the review has the
+     `test-runner` check the head commit instead – and checks the feature as a
+     whole including that result and HW regression.

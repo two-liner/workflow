@@ -316,4 +316,4 @@ blocked, waiting for the user, handed over by the guard, or stopped on an error:
 | approval recorded in this session | `/dev-workflow:bugfix <id>` (a new session) |
 | handed over by the guard | `/dev-workflow:bugfix <id>` – it resumes at the step in the handoff |
 | waiting for the user, `not reproducible`, `blocked` | what the user has to do or decide, then `claude --resume ${CLAUDE_SESSION_ID}` (this session) or `/dev-workflow:bugfix <id>` (a new one) |
-| `fixed` | push and PR creation with the platform CLI from `project.md` (the user runs them), then `/dev-workflow:pr-review <PR>` (entry A) once CI has run on the head commit |
+| `fixed` | push and PR creation with the platform CLI from `project.md` (the user runs them), then `/dev-workflow:pr-review <PR>` (entry A) – if a check in `project.md` runs `remote` or `both`, once CI has run on the head commit; without remote CI the review has the `test-runner` check the head commit instead |

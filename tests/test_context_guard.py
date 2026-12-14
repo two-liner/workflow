@@ -15,7 +15,9 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "plugins" / "dev-workflow" / "scripts" / "context_guard.py"
+PLUGIN = ROOT / "plugins" / "dev-workflow"
+SCRIPT = PLUGIN / "scripts" / "context_guard.py"
+HOOKS_JSON = PLUGIN / "hooks" / "hooks.json"
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "context_guard"
 TEMPLATE = (ROOT / "plugins" / "dev-workflow" / "skills" / "workflow-setup" / "templates"
             / "project.md")
@@ -193,7 +195,7 @@ class ContextGuardTest(unittest.TestCase):
                 self.assertEqual(self.main(mode, stdin), (0, ""))
 
     def test_empty_stdin_silent_as_process(self):
-        # hooks.json runs a second interpreter after the first one has consumed stdin
+        # hooks.json runs `python` when `python3` failed, maybe after consuming stdin
         result = subprocess.run([sys.executable, str(SCRIPT), "post-tool-use"], input=b"",
                                 capture_output=True, timeout=30,
                                 env={**os.environ, "CLAUDE_PROJECT_DIR": str(self.project)})
@@ -221,6 +223,131 @@ class ContextGuardTest(unittest.TestCase):
     def test_pre_compact_manual_silent(self):
         self.assertIsNone(self.pre_compact(trigger="manual"))
         self.assertFalse(self.peak_file.exists())
+
+
+SH_SHIM = """\
+#!/bin/sh
+name=$(basename "$0")
+echo "$name $*" >> "$SHIM_LOG"
+if [ "$name" = python3 ] && [ "$SHIM_PYTHON3" = stub ]; then
+  echo "Python was not found; run without arguments to install from the Microsoft Store" >&2
+  exit 9009
+fi
+cat > "$SHIM_LOG.$name.stdin"
+echo "{\\"from\\": \\"$name\\"}"
+"""
+CMD_SHIM = """\
+@echo off
+echo %~n0 %*>> "%SHIM_LOG%"
+if "%~n0"=="python3" if "%SHIM_PYTHON3%"=="stub" (
+  echo Python was not found; run without arguments to install from the Microsoft Store 1>&2
+  exit /b 9009
+)
+findstr "^" > "%SHIM_LOG%.%~n0.stdin"
+echo {"from": "%~n0"}
+"""
+
+
+def hook_shells() -> dict[str, str]:
+    """@brief The shells Claude Code runs hook commands in, as far as installed: sh and PowerShell.
+
+    On Windows sh is Git's, also when only `git` is on PATH.
+    """
+    shells = {}
+    sh = shutil.which("sh")
+    if sh is None and os.name == "nt" and (git := shutil.which("git")):
+        sh = next((str(p) for parent in Path(git).resolve().parents[:3]
+                   if (p := parent / "usr" / "bin" / "sh.exe").is_file()), None)
+    if sh:
+        shells["sh"] = sh
+    for name in ("powershell", "pwsh"):
+        if path := shutil.which(name):
+            shells[name] = path
+    return shells
+
+
+class HookCommandTest(unittest.TestCase):
+    """The hooks.json commands in each shell, with `python3` and `python` replaced by shims."""
+
+    shells = hook_shells()
+
+    def setUp(self):
+        if not self.shells:
+            self.skipTest("neither sh nor PowerShell found")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.project = self.tmp / "project"
+        self.project.mkdir()
+        self.hook_input = (FIXTURES / "post_tool_use_main.json").read_text(encoding="utf-8")
+        for kind, shim, suffix in (("sh", SH_SHIM, ""), ("cmd", CMD_SHIM, ".cmd")):
+            (self.tmp / kind).mkdir()
+            for name in ("python3", "python"):
+                path = self.tmp / kind / (name + suffix)
+                path.write_text(shim, encoding="utf-8", newline="\n" if kind == "sh" else "\r\n")
+                path.chmod(0o755)
+
+    def run_hook(self, shell: str, event: str, python3: str = "ok") -> tuple[list, str, str]:
+        """@return (interpreter, mode) per shim start, stdout, stderr of the hook command."""
+        hook = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))["hooks"][event][0]["hooks"][0]
+        native = shell != "sh"  # Claude Code substitutes native paths for PowerShell hooks
+        command = (hook["command"]
+                   .replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN) if native else PLUGIN.as_posix())
+                   .replace("${CLAUDE_PROJECT_DIR}",
+                            str(self.project) if native else self.project.as_posix()))
+        shims = self.tmp / ("cmd" if native and os.name == "nt" else "sh")
+        self.log = self.tmp / f"{shell}-{event}-{python3}.log"
+        env = {**os.environ, "PATH": f"{shims}{os.pathsep}{os.environ['PATH']}",
+               "CLAUDE_PROJECT_DIR": str(self.project), "SHIM_LOG": str(self.log),
+               "SHIM_PYTHON3": python3}
+        args = ([self.shells[shell], "-c", command] if shell == "sh" else
+                [self.shells[shell], "-NoProfile", "-NonInteractive", "-Command", command])
+        result = subprocess.run(args, input=self.hook_input.encode(), capture_output=True,
+                                env=env, timeout=60)
+        self.assertEqual(result.returncode, 0)
+        starts = ([(line.split()[0], line.split()[-1]) for line in
+                   self.log.read_text(encoding="utf-8").splitlines()] if self.log.exists() else [])
+        return starts, result.stdout.decode().strip(), result.stderr.decode().strip()
+
+    def stdin_of(self, interpreter: str) -> str:
+        """@brief Hook input the shim of the last run_hook() received."""
+        return Path(f"{self.log}.{interpreter}.stdin").read_text(encoding="utf-8").strip()
+
+    def make_workflow_project(self):
+        (self.project / ".workflow").mkdir()
+        (self.project / ".workflow" / "project.md").write_text("# Workflow configuration\n",
+                                                                encoding="utf-8")
+
+    def test_no_interpreter_outside_workflow_project(self):
+        for shell in self.shells:
+            for event in ("PostToolUse", "PreCompact"):
+                with self.subTest(shell=shell, event=event):
+                    self.assertEqual(self.run_hook(shell, event), ([], "", ""))
+
+    def test_one_interpreter_inside(self):
+        self.make_workflow_project()
+        for shell in self.shells:
+            for event, mode in (("PostToolUse", "post-tool-use"), ("PreCompact", "pre-compact")):
+                with self.subTest(shell=shell, event=event):
+                    starts, stdout, stderr = self.run_hook(shell, event)
+                    self.assertEqual(starts, [("python3", mode)])
+                    self.assertEqual((stdout, stderr), ('{"from": "python3"}', ""))
+                    self.assertEqual(self.stdin_of("python3"), self.hook_input.strip())
+
+    def test_store_stub_falls_back_silently(self):
+        self.make_workflow_project()
+        for shell in self.shells:
+            with self.subTest(shell=shell):
+                starts, stdout, stderr = self.run_hook(shell, "PostToolUse", python3="stub")
+                self.assertEqual(starts, [("python3", "post-tool-use"), ("python", "post-tool-use")])
+                self.assertEqual((stdout, stderr), ('{"from": "python"}', ""))
+                self.assertEqual(self.stdin_of("python"), self.hook_input.strip())
+
+    def test_post_tool_use_async_pre_compact_not(self):
+        # PreCompact's stdout is the compaction instruction: it must be there before compaction
+        hooks = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))["hooks"]
+        self.assertTrue(hooks["PostToolUse"][0]["hooks"][0].get("async"))
+        self.assertFalse(hooks["PreCompact"][0]["hooks"][0].get("async"))
 
 
 if __name__ == "__main__":
