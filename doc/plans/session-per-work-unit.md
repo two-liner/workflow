@@ -208,14 +208,19 @@ Size S · needs: WP5, WP6
   0.2.0; concept status `implemented`, updated to what the code does.
 - Tests: all unit tests; `claude plugin validate`; one full sandbox run of all five processes
   with the plugin from `--plugin-dir`.
-- **Acceptance:** full run green; after `claude plugin marketplace update` and
-  `claude plugin update`, the installed plugin is 0.2.0 and a fresh session lists
+- **Acceptance:** full run green; P4 settled and the guard hook measured under 0.2 s per tool
+  call in a project without `.workflow/project.md`; after `claude plugin marketplace update`
+  and `claude plugin update`, the installed plugin is 0.2.0 and a fresh session lists
   `dev-workflow:feature-run`.
 - Commit message (proposal): `Document session units and release 0.2.0`
 
 ## 4. Open decisions
 
-None. P1–P3 are settled, see the decision log.
+P1–P3 are settled, see the decision log.
+
+| Point | Default | Settle before |
+|---|---|---|
+| P4 Cost of the guard hook in every session: the shell form takes about 0.7 s per tool call (P1), also in projects without `.workflow/project.md`, and the plugin is installed per user; `python3` on Windows may be the Microsoft Store stub | outside a workflow project the hook ends without starting Python; inside, one interpreter start; under 0.2 s per tool call outside a workflow project; the Store stub stays silent | WP7 |
 
 ## 5. Not part of this plan
 
@@ -249,3 +254,4 @@ Values: open · in progress · done · blocked
 | 2026-12-14 | P2 settled: the hook input carries `agent_id` and `agent_type` only for a subagent's tool calls; `transcript_path` always names the main session's transcript, which holds only main-session entries (`isSidechain: false`; subagents write `<session>/subagents/agent-<id>.jsonl`). `additionalContext` from a subagent's call reaches the subagent, so the guard ignores calls with `agent_id`; it also skips `isSidechain` entries. |
 | 2026-12-14 | WP2 `context_guard.py`: project dir from `CLAUDE_PROJECT_DIR`, else the input's `cwd`; reads the transcript backwards in 256 KiB blocks (transcripts reach 20–60 MB); skips assistant entries with zero usage (synthetic API-error entries); peak file line `peak=<tokens> window=<tokens> percent=<n>`, plus a line `compacted` after an auto compaction; the peak only rises. `PreCompact` stdout (exit 0) is used as compaction instructions (docs). Spike confirmed that `additionalContext` reaches the main session's model. |
 | 2026-12-14 | WP2 finding: `PostToolUse` sees the request that issued the tool call, not the one that reads its result, so the peak file misses the session's last request (70 % acceptance: 77,469 in the file, 113,111 in the stream log). Orchestrated units take the peak from `run_unit.py` (E12); for interactive units the file value is a lower bound. Peak files show up as untracked until WP3 adds `.workflow/runs/` to `.gitignore`. |
+| 2026-12-14 | P4 opened: the guard hook runs after every tool call in every session once released (0.7 s in the shell form, P1), so it must end without starting Python outside workflow projects before the release; WP7 measures it. |
