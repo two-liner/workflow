@@ -1,0 +1,248 @@
+# One session per work unit: implementation plan
+
+Basis: [concept](../concept/session-per-work-unit.md). Removed before the merge.
+
+## 0. Continue in a new session
+
+1. Read this plan, then the concept sections "Work units", "Contract" and the section the next
+   package touches ("Orchestrator", "Context guard", "Configuration").
+2. Branch `feature/session-per-work-unit` from `master`. Baseline:
+   `python -m unittest discover -s tests -t .` (no tests before WP1) and
+   `claude plugin validate plugins/dev-workflow` passes.
+3. Settle the open decisions due before the next package, then do that package.
+
+Rules for every package:
+
+- Claude does not commit or push; it proposes the commit message (skill `commit-message`), the
+  user commits. One package can be several commits.
+- Repository files in English. Python 3.10+, standard library only. Comments per skill
+  `code-comments`.
+- Scripts that run as hooks fail open: any error → no output, exit 0.
+- Acceptance runs use a sandbox repository outside this repository and load the plugin with
+  `--plugin-dir plugins/dev-workflow` plus `--settings` that disable the installed copy; the
+  installed plugin stays at 0.1.1 until WP7. They count against the plan's usage limits.
+- A package is done when its acceptance holds, the tests are green and status and decision log
+  are updated.
+
+## 1. Starting point
+
+- Plugin 0.1.1 (`cea02d0`): 5 skills, 6 agents; no hooks, no scripts, no tests.
+- `feature-implement … all` runs all WPs in one session (`skills/feature-implement/SKILL.md:82`);
+  the concept recommends a new session only in prose (`skills/feature-concept/SKILL.md:128`).
+- Measured on 2026-12-14 in a sandbox (Python/unittest toy project), Claude Code 2.1.341,
+  model `claude-opus-5-5` (window 1,000,000):
+
+  | Value | Measured |
+  |---|---|
+  | First request of a fresh session | 52,465 tokens |
+  | Peak of one session running 2 small WPs | 100,923 tokens |
+  | Duration: 2 WPs / bugfix / PR review standard | 6.7 / 2.6 / 0.7 min |
+  | Main session ran tests itself instead of `test-runner` | WP-2 and bugfix |
+
+## 2. Key decisions
+
+Concept decisions E1–E10 apply. In addition:
+
+| ID | Decision | Reason |
+|---|---|---|
+| E11 | One script `plugins/dev-workflow/scripts/run_unit.py` starts a headless unit, writes its `stream-json` log and prints one summary line; the orchestrator and the acceptance harness both use it | one tested place for command line, log and summary; the orchestrator never reads the log |
+| E12 | Peak context of orchestrated units comes from the per-message `usage` in the `stream-json` log; the guard hook writes it for interactive sessions | `stream-json` messages carry the API usage; the result's `usage` is a sum over turns |
+| E13 | `project.md` section "Sessions" uses these lines: `Mode`, `Permission mode (headless)`, `Budget per unit (USD)`, `Context threshold (%)`, `Context window (tokens)`, `Continuations after a handover` | the guard and the orchestrator parse them; missing lines mean the defaults of E3, E6–E9 |
+| E14 | A handed-over WP keeps status `in progress`; its handoff names the step to resume at (preparation, implement, tests, reviews, gate, finish-up) | the status set of `progress.md` stays as it is |
+| E15 | Run logs and peak files live in `.workflow/runs/` (gitignored) | readable by skills and orchestrator, never committed |
+| E16 | Tests for the scripts in `tests/` at the repository root, `unittest` | no dependency; the skills are checked by acceptance runs |
+
+## 3. Work packages
+
+### WP1 Run script and sandbox harness
+
+Size M · needs: –
+
+- Files: `plugins/dev-workflow/scripts/run_unit.py`, `tests/sandbox/make_sandbox.py`,
+  `tests/test_run_unit.py`, `tests/fixtures/run_unit/`
+- Change:
+  - `run_unit.py --prompt <text> --log <path> [--permission-mode auto] [--budget <usd>]
+    [--plugin-dir <dir>] [--settings <file>]` runs `claude -p` with `stream-json`, writes the
+    log, prints one line: `result=<subtype> exit=<n> session=<id> cost=<usd> peak=<tokens>
+    window=<tokens> agents=<n>`.
+  - Peak = max over main-session assistant messages of `input_tokens +
+    cache_read_input_tokens + cache_creation_input_tokens`; messages with
+    `parent_tool_use_id` are subagent messages and are skipped.
+  - `make_sandbox.py <dir>` creates the toy repository of 2026-12-14 (sensorlib, unittest,
+    README/CHANGELOG, planted integer-division bug), committed with `GIT_AUTHOR_*` variables.
+- Tests:
+
+  | Test | checks |
+  |---|---|
+  | `test_summary_success` | fixture log → `result=success`, session id, cost, agent count |
+  | `test_peak_skips_subagents` | a larger subagent message does not raise the peak |
+  | `test_peak_sums_three_fields` | peak includes cache read and cache creation tokens |
+  | `test_budget_error` | fixture with `error_max_budget_usd` → that subtype, non-zero exit kept |
+  | `test_unparsable_log` | truncated log → `result=unknown`, no exception |
+
+- Fault check: peak taken from the result `usage`; subagent messages counted; one of the three
+  token fields dropped; exception on a truncated line.
+- **Acceptance:** in a fresh sandbox, `run_unit.py --prompt "/dev-workflow:workflow-setup …"`
+  prints a summary with `result=success` and a peak between 40k and 200k tokens.
+- Commit message (proposal): `Add a script that runs one workflow unit headless`
+
+### WP2 Context guard hook
+
+Size M · needs: WP1
+
+- Files: `plugins/dev-workflow/hooks/hooks.json`, `plugins/dev-workflow/scripts/context_guard.py`,
+  `tests/test_context_guard.py`, `tests/fixtures/context_guard/`
+- Change:
+  - Spike first (settles P1, P2): log one `PostToolUse` input for a main-session and a
+    subagent tool call in a headless sandbox session on Windows; check which shell runs the
+    hook command.
+  - `context_guard.py post-tool-use`: inactive without `.workflow/project.md` in the project
+    dir; reads threshold and window from "Sessions" (E13, defaults E3/E6); fill from the last
+    main-session assistant entry of `transcript_path`; writes the peak to
+    `.workflow/runs/context-<session-id>.txt`; at or above the threshold prints
+    `hookSpecificOutput.additionalContext` with the one-line instruction of the concept.
+  - `context_guard.py pre-compact`: for trigger `auto` prints summary instructions (unit, step,
+    start commit, open decisions) and appends `compacted` to the peak file; never blocks.
+- Tests:
+
+  | Test | checks |
+  |---|---|
+  | `test_below_threshold_silent` | 69 % → no output, peak file written |
+  | `test_at_threshold_warns` | exactly 70 % → additionalContext |
+  | `test_project_threshold_used` | `Context threshold (%): 50` in project.md overrides 70 |
+  | `test_inactive_without_project_md` | no `.workflow/project.md` → no output, no file |
+  | `test_subagent_entry_ignored` | last entry from a subagent → fill of the last main entry |
+  | `test_fail_open` | missing transcript, broken JSON line → exit 0, no output |
+  | `test_pre_compact_marks` | trigger `auto` → summary text, peak file ends with `compacted` |
+
+- Fault check: `>` instead of `>=`; window default used although project.md sets one; hook
+  active outside workflow projects; exception escapes on a broken line.
+- **Acceptance:** sandbox session with `Context threshold (%): 6` – the model receives the
+  guard line after its first tool calls above 60k tokens and says it is wrapping up; with 70 %
+  the same session gets no guard line.
+- Commit message (proposal): `Warn sessions before their context window runs full`
+
+### WP3 Session settings and handoff in the templates
+
+Size S · needs: WP2
+
+- Files: `skills/workflow-setup/SKILL.md`, `skills/workflow-setup/templates/project.md`,
+  `skills/feature-implement/templates/progress.md`, `skills/bugfix/templates/bug.md`
+- Change:
+  - `project.md` template: section "Sessions" with the lines of E13 and their defaults.
+  - `workflow-setup`: asks for mode, permission mode, budget, threshold and window; checks
+    that `python3` or `python` runs; adds `.workflow/runs/` to `.gitignore`.
+  - `progress.md`: columns `Session` and `Context peak`; per WP a "Handoff" block (status,
+    resume at step, start/end commit, open decisions, next command); an "Orchestrator log"
+    section.
+  - `bug.md`: status `awaiting approval`; "Handoff" block; session and peak per unit.
+- Tests: `claude plugin validate plugins/dev-workflow`.
+- Fault check: a field name differing from E13 (the guard tests in WP2 use the same names).
+- **Acceptance:** `workflow-setup` headless in a fresh sandbox writes a "Sessions" section
+  that `context_guard.py` reads (threshold set to 50 → guard uses 50).
+- Commit message (proposal): `Add session settings and handoff blocks to the templates`
+
+### WP4 `feature-implement` as one unit per session
+
+Size L · needs: WP3
+
+- Files: `skills/feature-implement/SKILL.md`
+- Change:
+  - Arguments `<feature> [WP-x | finish]`; `all` answers with a pointer to `feature-run` (E10).
+  - Step 0 picks the WP `in progress` first and resumes at the step in its handoff.
+  - One WP per session (R1); step 6 becomes the unit `finish`.
+  - R3: reaction to the guard line; R4: build, tests and checks only through `test-runner`,
+    stated as a hard rule; long output to files.
+  - End of unit: handoff block, peak from `.workflow/runs/context-${CLAUDE_SESSION_ID}.txt`,
+    next command (`feature-implement <f>` or `feature-run <f>`).
+- Tests: acceptance runs only (skill text).
+- Fault check: a run that starts WP-2 in the same session; a handed-over WP restarted from
+  step 0 instead of its step.
+- **Acceptance:** sandbox feature with two WPs: `WP-1`, `WP-2` and `finish` each run as one
+  `run_unit.py` call and stop after their unit; every handoff is filled; no session runs a test
+  command itself. With `Context threshold (%): 6` (60k of 1M, just above the fresh-session
+  baseline), WP-1 hands over and a second session continues it from the handoff to `done`.
+- Commit message (proposal): `Run each work package in a session of its own`
+
+### WP5 Orchestrator `feature-run`
+
+Size M · needs: WP4
+
+- Files: `skills/feature-run/SKILL.md`
+- Change: the loop of the concept (section "Orchestrator"): pick unit, start
+  `run_unit.py` in the background and wait for the notification, append the summary line to
+  the orchestrator log, decide continue / continue same unit (E9) / stop (R6) with
+  `claude --resume <session-id>`; confirmation between WPs if `project.md` asks for it.
+- Tests: acceptance runs only.
+- Fault check: orchestrator reads a log or diff; a third continuation after two handovers;
+  `bypassPermissions` anywhere.
+- **Acceptance:** `feature-run` on a sandbox feature with three WPs ends with all WPs `done`
+  and `pr-description.md` written; the orchestrator session's peak grows by less than 5k
+  tokens per unit; a WP forced to `blocked` stops the run with the resume command.
+- Commit message (proposal): `Add feature-run to chain work units in fresh sessions`
+
+### WP6 Concept, bugfix and PR review as units
+
+Size M · needs: WP4
+
+- Files: `skills/feature-concept/SKILL.md`, `skills/bugfix/SKILL.md`, `skills/pr-review/SKILL.md`
+- Change:
+  - `feature-concept`: WP size guided by measured peaks of earlier features; ends with the
+    next command.
+  - `bugfix`: U6 ends after the fix plan (status `awaiting approval`, approval recorded if
+    given in the session); U7 starts from an approved `bug.md` in a new session.
+  - `pr-review`: handoff and guard reaction for long reviews.
+- Tests: acceptance runs only.
+- Fault check: `bugfix` continues into the fix in the analysis session.
+- **Acceptance:** the sandbox bug runs as two sessions (analysis, fix) with a filled handoff in
+  between; `pr-review` on the sandbox feature writes its report as before.
+- Commit message (proposal): `Split concept, bugfix and review into session units`
+
+### WP7 Documentation, release and full run
+
+Size S · needs: WP5, WP6
+
+- Files: `README.md`, `plugins/dev-workflow/.claude-plugin/plugin.json`,
+  `doc/concept/session-per-work-unit.md`
+- Change: README (units, `feature-run`, guard, Python requirement, `.workflow/runs/`); version
+  0.2.0; concept status `implemented`, updated to what the code does.
+- Tests: all unit tests; `claude plugin validate`; one full sandbox run of all five processes
+  with the plugin from `--plugin-dir`.
+- **Acceptance:** full run green; after `claude plugin marketplace update` and
+  `claude plugin update`, the installed plugin is 0.2.0 and a fresh session lists
+  `dev-workflow:feature-run`.
+- Commit message (proposal): `Document session units and release 0.2.0`
+
+## 4. Open decisions
+
+| Point | Default | Settle before |
+|---|---|---|
+| P1 Interpreter in `hooks.json` (`python3` or `python`; which shell runs hook commands on Windows) | `python3`, falling back to `python` | WP2 (spike) |
+| P2 How the hook tells main-session from subagent tool calls | hook input field if there is one, else the transcript entry | WP2 (spike) |
+| P3 Who commits | the user; Claude proposes the message | WP1 |
+
+## 5. Not part of this plan
+
+- Parallel WPs in worktrees, desktop side sessions or subagents as a backend, orchestrated PR
+  review and bugfix (concept "Later").
+- Changes to the review agents themselves.
+
+## 6. Status
+
+Values: open · in progress · done · blocked
+
+| WP | Title | Status | Note |
+|---|---|---|---|
+| WP1 | Run script and sandbox harness | open | |
+| WP2 | Context guard hook | open | |
+| WP3 | Session settings and handoff in the templates | open | |
+| WP4 | `feature-implement` as one unit per session | open | |
+| WP5 | Orchestrator `feature-run` | open | |
+| WP6 | Concept, bugfix and PR review as units | open | |
+| WP7 | Documentation, release and full run | open | |
+
+## 7. Decision log
+
+| Date | Decision |
+|---|---|
+| 2026-12-14 | Plan created. Concept agreed with E1–E10 (headless orchestrator plus manual mode, guard at 70 %, bugfix split, Python 3, window from `project.md`, `auto`, no budget by default, two continuations, `all` removed). |
