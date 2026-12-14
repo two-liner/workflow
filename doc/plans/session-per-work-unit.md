@@ -20,7 +20,7 @@ Rules for every package:
 - Scripts that run as hooks fail open: any error → no output, exit 0.
 - Acceptance runs use a sandbox repository outside this repository and load the plugin with
   `--plugin-dir plugins/dev-workflow` plus `--settings` that disable the installed copy; the
-  installed plugin stays at 0.1.1 until WP7. They count against the plan's usage limits.
+  installed plugin stays at 0.1.1 until WP8. They count against the plan's usage limits.
 - A package is done when its acceptance holds, the tests are green and status and decision log
   are updated.
 
@@ -198,9 +198,37 @@ Size M · needs: WP4
   between; `pr-review` on the sandbox feature writes its report as before.
 - Commit message (proposal): `Split concept, bugfix and review into session units`
 
-### WP7 Documentation, release and full run
+### WP7 Guard hook cost and the remaining gaps before the release
 
-Size S · needs: WP5, WP6
+Size M · needs: WP6
+
+- Files: `plugins/dev-workflow/hooks/hooks.json`, `plugins/dev-workflow/scripts/context_guard.py`,
+  `tests/test_context_guard.py`, `skills/pr-review/SKILL.md`, `skills/bugfix/SKILL.md`
+- Change:
+  - P4 first: settle how the hook ends outside a workflow project without starting Python, with
+    at most one interpreter start inside one, in Windows PowerShell 5.1 and in sh; the
+    Microsoft Store stub for `python3` stays silent.
+  - `pr-review` entry A: the review session ends once the user has selected the findings to
+    fix (handoff in the report); fixing them runs in a new session, like U7 of the bugfix (R1).
+  - Projects without remote CI (`project.md` lists no remote check): `pr-review` states what
+    replaces the green CI result (a passing `test-runner` run of build, tests and checks on the
+    reviewed head commit) and says so in the report; without that evidence no `ready to merge`.
+  - `bugfix` (and `feature-implement finish`, if it says the same) points to the PR review
+    "once CI has run" only when the project has remote CI.
+- Tests: guard tests for the new no-op path (no Python start outside a workflow project is
+  checked by measurement, the behaviour inside by the existing tests); acceptance runs.
+- Fault check: guard silent inside a workflow project; Store stub output reaching the session;
+  `ready to merge` in a project without CI and without a local run on the head commit.
+- **Acceptance:** guard hook measured under 0.2 s per tool call in a project without
+  `.workflow/project.md` (Windows PowerShell 5.1; Git Bash if hooks can run there) and the 6 % /
+  70 % guard check of WP2 unchanged; `pr-review` entry A in a sandbox stops after the selection
+  and a new session fixes the selected findings; a sandbox review in a project without CI
+  names the local evidence instead of CI.
+- Commit message (proposal): `Keep the guard hook cheap and close the review gaps`
+
+### WP8 Documentation, release and full run
+
+Size S · needs: WP5, WP7
 
 - Files: `README.md`, `plugins/dev-workflow/.claude-plugin/plugin.json`,
   `doc/concept/session-per-work-unit.md`
@@ -210,8 +238,8 @@ Size S · needs: WP5, WP6
   with the plugin from `--plugin-dir`.
 - **Acceptance:** full run green, with one `feature-run` that runs several units in a row (the
   WP5 fixes to reading the status, per-unit run numbers and the timeout were each checked with
-  one unit per orchestrator run only); P4 settled and the guard hook measured under 0.2 s per tool
-  call in a project without `.workflow/project.md`; after `claude plugin marketplace update`
+  one unit per orchestrator run only); the guard hook still under 0.2 s per tool call in a
+  project without `.workflow/project.md` (WP7); after `claude plugin marketplace update`
   and `claude plugin update`, the installed plugin is 0.2.0 and a fresh session lists
   `dev-workflow:feature-run`.
 - Commit message (proposal): `Document session units and release 0.2.0`
@@ -242,7 +270,8 @@ Values: open · in progress · done · blocked
 | WP4 | `feature-implement` as one unit per session | done | acceptance: sandbox feature `adc_to_millivolts`, 2 WPs, "After each work package: automatic": WP-1, WP-2 and `finish` each stopped after their unit (peaks 75–88k, $0.75–1.23 list; WP-1 waited once for a user decision); `all` changed nothing; no main session ran a test command. 6 %: WP-2 handed over after preparation (64,580), a second session resumed at `implement` to `done` (86,113) |
 | WP5 | Orchestrator `feature-run` | done | acceptance: sandbox `sample-stats`, 3 WPs: WP-1, WP-2 `done`, WP-3 forced `blocked` → stop with `claude --resume`; resumed there to `done`; a second `feature-run` ran `finish` (`pr-description.md`). Orchestrator context +2.7–2.9k tokens per unit; E9 stop after one continuation in a copy |
 | WP6 | Concept, bugfix and PR review as units | done | acceptance: sandbox bug `moving-average-floor`: analysis session ended at `awaiting approval` with a filled handoff (peak 69,165, $0.57 list), the fix ran in a new session from the approval in its invocation to `fixed` (78,167, $1.01); the analysis session resumed with "Approved … Go ahead." recorded the approval and stopped without fixing; `pr-review … standard` on the fix branch wrote `.workflow/reviews/fix-moving-average-floor.md` with the usual sections plus handoff, waiting for the findings to fix (78,578, $1.04); no main session ran a test command |
-| WP7 | Documentation, release and full run | open | |
+| WP7 | Guard hook cost and the remaining gaps before the release | open | |
+| WP8 | Documentation, release and full run | open | |
 
 ## 7. Decision log
 
@@ -270,3 +299,4 @@ Values: open · in progress · done · blocked
 | 2026-12-14 | WP6 `pr-review`: the report `.workflow/reviews/<PR id>.md` is the unit's state: created once the depth is settled, each agent's results written into it as they return, a "Handoff" block in the template (status, resume at `preparation` … `afterwards`, review environment, open decisions, sessions, next command). Report `in progress` → resume; `done` or no handoff (reports before 0.2.0) → re-review, the previous report renamed `<PR id>-<head short>.md`. PR id of a branch without PR: branch name with `/` → `-`. Entry A's fixes of selected findings stay in the review unit (step `afterwards`); the selection may come in the invocation (`fix 1, 3`); the review environment is kept while the review is `in progress`. |
 | 2026-12-14 | WP6 `feature-concept`: WPs sized from the `Context peak` column of earlier features' `progress.md` (search, not whole reads); the summary names the peaks used. The concept unit ends with the next command per `Mode` and starts no WP. On the guard line the concept stays `draft` and a handoff line goes under "Open points" (template unchanged); the concept session's peak is only reported (`concept.md` has no session table). `workflow-setup` step 6 verifies build and test commands once through the `test-runner` (R4); the obsolete `Next: confirmed by user \| automatic` line is gone from `progress.md`. |
 | 2026-12-14 | WP6 acceptance (fresh sandbox, `Mode: manual`, plugin via `--plugin-dir`, installed copy disabled): headless `workflow-setup` verified the test command through the `test-runner` (its only shell commands were the two version checks; $0.40). `bugfix` analysis: repro tests written and run by the `test-runner`, root cause `//` at `filters.py:16`, fix plan with three options, status `awaiting approval`, handoff with `Resume at: regression test`, the two failing tests listed as uncommitted, open decisions named, `analysis` row with peak 65,215 (stream log 69,165; the file is a lower bound, WP2); 112 s, $0.57. In a copy, `/dev-workflow:bugfix moving-average-floor approved: option A; …` recorded the approval (Log: given in the invocation of the fix session), ran the regression test red, fixed, `doc-checker` and quality gate (passed, attempt 1), wrote `pr-description.md`, status `fixed`, `fix` row added; 215 s, $1.01. In the original, `claude -p --resume <analysis> "Approved: option A … Go ahead."` recorded the approval, committed `bug.md`, left `sensorlib/` untouched and named a new session (36 s, $0.66). `pr-review fix/moving-average-floor standard` (entry A): report created before the agents, diff to `.workflow/runs/`, four agents in parallel, report with recommendation, notes, requirements, tests and checks, not checked, and handoff `in progress` at `afterwards` waiting for the selection; 127 s, $1.04. All runs $3.68 list. Findings for later: the review said `ready to merge` with the caveat that the project has no CI, while the skill forbids it without a green CI result (projects without CI are not covered, existed before); the `fixed` next command says "once CI has run" also without CI; entry A's fixes of selected findings could be cut at the selection like the bugfix (the concept's cut rule) – kept in the review unit for now; README (WP7) to cover the two bugfix sessions, the approval in the invocation, the review handoff and `fix <numbers>`. |
+| 2026-12-14 | New WP7 before the release: P4 (guard hook cost) and the gaps WP6 left (`pr-review` entry A fixes findings in the review session, no rule for projects without CI in `pr-review` and `bugfix`); the release becomes WP8. |
