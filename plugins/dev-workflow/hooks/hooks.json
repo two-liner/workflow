@@ -1,0 +1,29 @@
+{
+  "description": "Context guard: tells the main session to hand over at its context threshold and marks auto compaction (scripts/context_guard.py)",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" post-tool-use; python \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" post-tool-use; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "auto",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" pre-compact; python \"${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py\" pre-compact; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "session_id": "e98365cd-056f-4883-ad55-fb1603b914b0",
+  "transcript_path": "C:\\work\\transcripts\\e98365cd-056f-4883-ad55-fb1603b914b0.jsonl",
+  "cwd": "C:\\work\\sandbox",
+  "scratchpad_dir": "C:\\work\\scratchpad",
+  "prompt_id": "4c45cb05-aefe-4fc4-bea9-a11d797b1752",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "PowerShell",
+  "tool_input": {
+    "command": "git log --oneline -1",
+    "description": "Show latest commit"
+  },
+  "tool_response": {
+    "stdout": "dba05f6 sensorlib: add trailing moving average",
+    "stderr": "",
+    "interrupted": false,
+    "isImage": false
+  },
+  "tool_use_id": "toolu_01HuHCj6sW8hxbh94ucqpmcU",
+  "duration_ms": 1054
+}

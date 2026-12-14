@@ -142,10 +142,10 @@ New section "Sessions":
 | Transcript entries carry per-message `usage` | `~/.claude/projects/<project>/<id>.jsonl` | works today; format is internal and may change ("can break on any release", `sessions.md`) → guard fails open |
 | A fresh session starts small | sandbox transcript: first request 52,465 tokens (tools, MCP servers, skills, CLAUDE.md) | wrong → threshold relative to the window; 5 % of 1M, 26 % of 200k |
 | A hook gets the context fill directly | docs `hooks.md`: no such input field | wrong → computed from `transcript_path` |
-| `PostToolUse` can add context without blocking | `hooks.md`: `hookSpecificOutput.additionalContext` | documented, not yet tested here |
+| `PostToolUse` can add context without blocking | `hooks.md`: `hookSpecificOutput.additionalContext`; WP2 spike: the model quoted the injected line | confirmed; a subagent's tool call injects into the subagent → guard ignores calls with `agent_id` |
 | `PreCompact` can observe and block auto compaction | `hooks.md`: matcher `auto`, exit 2 / `decision: block` | documented; we observe only |
 | Plugin skills get `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_SESSION_ID}` substituted | `skills.md`; not exported to Bash commands (`plugins/manifest-reference`) | documented → write paths into the skill text |
-| Hooks run in headless sessions | `headless.md`: not with `--bare` | documented → never use `--bare` |
+| Hooks run in headless sessions | `headless.md`: not with `--bare`; WP2 spike with `claude -p` | confirmed → never use `--bare` |
 | CLI result subtypes as in the Agent SDK (`error_max_budget_usd`, `error_max_turns`) | `claude -p … --max-budget-usd 0.01`: exit 1, `subtype: error_max_budget_usd`, `terminal_reason: budget_exhausted` | confirmed for the budget; orchestrator treats every non-`success` result or non-zero exit as failure |
 | With a subscription login, `total_cost_usd` is billed money | init `apiKeySource: none`, `modelUsage.*.costBasis: list` | wrong → it is a list-price estimate; the limit is the plan's usage limit. The budget flag still stops the run at the estimate |
 | Headless sessions on Windows only have the `PowerShell` tool | sandbox runs; fixed for agents in 0.1.1 | confirmed → orchestrator commands must work in PowerShell and Bash |

@@ -215,10 +215,7 @@ Size S · needs: WP5, WP6
 
 ## 4. Open decisions
 
-| Point | Default | Settle before |
-|---|---|---|
-| P1 Interpreter in `hooks.json` (`python3` or `python`; which shell runs hook commands on Windows) | `python3`, falling back to `python` | WP2 (spike) |
-| P2 How the hook tells main-session from subagent tool calls | hook input field if there is one, else the transcript entry | WP2 (spike) |
+None. P1–P3 are settled, see the decision log.
 
 ## 5. Not part of this plan
 
@@ -233,7 +230,7 @@ Values: open · in progress · done · blocked
 | WP | Title | Status | Note |
 |---|---|---|---|
 | WP1 | Run script and sandbox harness | done | acceptance: `workflow-setup` peak 58,532 of 1,000,000, 41 s, $0.35 list |
-| WP2 | Context guard hook | open | |
+| WP2 | Context guard hook | done | acceptance: threshold 6 % → guard line at 65,521 tokens after step 3 of 5, handoff written, session ended; 70 % → all 5 steps, no guard line (peak 113,111) |
 | WP3 | Session settings and handoff in the templates | open | |
 | WP4 | `feature-implement` as one unit per session | open | |
 | WP5 | Orchestrator `feature-run` | open | |
@@ -248,3 +245,7 @@ Values: open · in progress · done · blocked
 | 2026-12-14 | P3 settled: the user commits, Claude proposes the message. |
 | 2026-12-14 | WP1 `run_unit.py`: values missing from the log print as `-`; exits with the exit code of `claude` (127 if it cannot start); `window` is the `contextWindow` of the main-session model in the result's `modelUsage`; `agents` counts `Agent`/`Task` calls of the main session; stdin closed (an open stdin delays `claude -p` by 3 s with a warning); stderr of `claude` passes through; `--permission-mode` refuses `bypassPermissions` (E7). |
 | 2026-12-14 | WP1 `make_sandbox.py` rebuilds the toy repository of the measurements exactly (same tree hash), branch `main`. |
+| 2026-12-14 | P1 settled: hook commands use the shell form `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/context_guard.py" <mode>; python "…" <mode>; exit 0`, timeout 10 s. Spike (Claude Code 2.1.341, Windows 11): headless sessions ran shell-form hooks in Windows PowerShell 5.1 although Git for Windows is installed per user (docs: Git Bash when found, else PowerShell); the command is valid in PowerShell, Git Bash and sh, and `${CLAUDE_PLUGIN_ROOT}` is substituted before the shell sees it. When `python3` ran, `python` gets an empty stdin and prints nothing; a missing interpreter only writes to stderr and `exit 0` keeps the hook quiet (checked in PowerShell and Git Bash). Exec form (`command` + `args`, no shell) rejected: one interpreter name only, and a missing runtime would show as a hook error in every session (E5 wants fail-open). Measured per tool call: exec form 0.2 s, shell form under PowerShell 0.65 s, with the fallback 0.7 s. |
+| 2026-12-14 | P2 settled: the hook input carries `agent_id` and `agent_type` only for a subagent's tool calls; `transcript_path` always names the main session's transcript, which holds only main-session entries (`isSidechain: false`; subagents write `<session>/subagents/agent-<id>.jsonl`). `additionalContext` from a subagent's call reaches the subagent, so the guard ignores calls with `agent_id`; it also skips `isSidechain` entries. |
+| 2026-12-14 | WP2 `context_guard.py`: project dir from `CLAUDE_PROJECT_DIR`, else the input's `cwd`; reads the transcript backwards in 256 KiB blocks (transcripts reach 20–60 MB); skips assistant entries with zero usage (synthetic API-error entries); peak file line `peak=<tokens> window=<tokens> percent=<n>`, plus a line `compacted` after an auto compaction; the peak only rises. `PreCompact` stdout (exit 0) is used as compaction instructions (docs). Spike confirmed that `additionalContext` reaches the main session's model. |
+| 2026-12-14 | WP2 finding: `PostToolUse` sees the request that issued the tool call, not the one that reads its result, so the peak file misses the session's last request (70 % acceptance: 77,469 in the file, 113,111 in the stream log). Orchestrated units take the peak from `run_unit.py` (E12); for interactive units the file value is a lower bound. Peak files show up as untracked until WP3 adds `.workflow/runs/` to `.gitignore`. |
