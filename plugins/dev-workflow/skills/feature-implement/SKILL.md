@@ -115,6 +115,8 @@ Rules:
   are listed in the handoff (`End commit: <sha> + uncommitted: <files>`).
 - **Never commit:** `.hwtest/`, `.workflow/runs/`, build artifacts, credentials.
   Feature documents only if `project.md` says so.
+- **Orchestrator log:** lines `feature-run` appended to it in `progress.md` are
+  not unrelated changes; they go with the next `progress.md` commit.
 - **Never push.** When a push makes sense (backup, remote CI should run, PR),
   suggest the command to the user, e.g. `git push -u origin <branch>`. They run
   it themselves.
