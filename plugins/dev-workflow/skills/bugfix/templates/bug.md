@@ -1,10 +1,24 @@
 # Bug: <id> – <title>
 
-- Status: reported | reproduced | not reproducible | root cause found | fix approved | fixed | blocked
+- Status: reported | reproduced | not reproducible | root cause found | awaiting approval | fix approved | fixed | blocked
 - Source: <ticket link / reporter>
 - Affected feature / area: <e.g. docs/features/uart-dma, module path>
 - Branch: <fix/...>
 - Start commit: <sha>
+
+## Handoff
+
+- Resume at: preparation | symptom | reproduce | root cause | fix plan | regression test | fix | checks | finish | –
+- End commit: <sha>
+- Open decisions: <… | none>
+- Next command: </dev-workflow:bugfix <id> | what the user has to do first, e.g. approve the fix plan>
+
+| Unit | Session | Context peak | Ended |
+|---|---|---|---|
+| analysis | <session id> | <tokens> of <window> (<n> %) | awaiting approval \| handed over \| compacted \| blocked |
+| fix | <session id> | <tokens> of <window> (<n> %) | fixed \| handed over \| compacted \| blocked |
+
+One row per session; a unit handed over gets a row for each of its sessions.
 
 ## Symptom
 

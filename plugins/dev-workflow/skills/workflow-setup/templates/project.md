@@ -92,6 +92,27 @@ Any number of entries. Each check runs locally, remotely (CI) or both.
   (automatic = the next WP only starts if the quality gate passed and reports no
   risk for following WPs; otherwise the user is asked anyway)
 
+## Sessions
+
+> Every unit (concept, work package, finish, PR review, bugfix analysis, bugfix
+> fix) runs in a session of its own. The context guard hook and `feature-run`
+> read this section: keep its heading and field names. A missing line means the
+> default shown here.
+
+- Mode: orchestrated | manual
+  (orchestrated = `feature-run` chains the work packages in headless sessions;
+  manual = each unit names the command for the next one)
+- Permission mode (headless): auto
+  (never bypassPermissions)
+- Budget per unit (USD): none
+  (a number stops a headless unit at that estimated list price – for API-key
+  billing or as a brake against a runaway unit)
+- Context threshold (%): 70
+  (at this fill level the session finishes its step, writes the handoff and ends)
+- Context window (tokens): 1,000,000
+  (window of the model in use; 200,000 for a 200k model, or the guard fires too late)
+- Continuations after a handover: 2
+
 ## Project-specific rules
 
 > Applies to all skills and agents. Everything that deviates from or extends the

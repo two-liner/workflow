@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,11 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "plugins" / "dev-workflow" / "scripts" / "context_guard.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "context_guard"
+TEMPLATE = (ROOT / "plugins" / "dev-workflow" / "skills" / "workflow-setup" / "templates"
+            / "project.md")
+SESSIONS_FIELDS = ["Mode", "Permission mode (headless)", "Budget per unit (USD)",
+                   "Context threshold (%)", "Context window (tokens)",
+                   "Continuations after a handover"]  # E13 of the plan
 SESSION = "e98365cd-056f-4883-ad55-fb1603b914b0"  # session id of the recorded inputs
 GUARD_70 = ("Context 70 % (threshold 70 %): finish the current step, write the handoff, "
             "end the session.")
@@ -118,6 +124,16 @@ class ContextGuardTest(unittest.TestCase):
                                                     "Context window (tokens): 200 000"),
                                    encoding="utf-8")
         self.assertEqual(context_guard.read_settings(self.project_md), (6.0, 200_000))
+
+    def test_template_matches_guard(self):
+        template = TEMPLATE.read_text(encoding="utf-8")
+        section = template.split("\n## Sessions\n", 1)[1].split("\n## ", 1)[0]
+        self.assertEqual(re.findall(r"^- ([^:]+):", section, re.MULTILINE), SESSIONS_FIELDS)
+        self.project_md.write_text(template, encoding="utf-8")
+        # other defaults while parsing: the template's values must be read, not defaulted
+        with mock.patch.multiple(context_guard, DEFAULT_THRESHOLD=1.0, DEFAULT_WINDOW=1):
+            settings = context_guard.read_settings(self.project_md)
+        self.assertEqual(settings, (context_guard.DEFAULT_THRESHOLD, context_guard.DEFAULT_WINDOW))
 
     def test_inactive_without_project_md(self):
         self.project_md.unlink()
