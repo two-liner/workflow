@@ -219,7 +219,6 @@ Size S · needs: WP5, WP6
 |---|---|---|
 | P1 Interpreter in `hooks.json` (`python3` or `python`; which shell runs hook commands on Windows) | `python3`, falling back to `python` | WP2 (spike) |
 | P2 How the hook tells main-session from subagent tool calls | hook input field if there is one, else the transcript entry | WP2 (spike) |
-| P3 Who commits | the user; Claude proposes the message | WP1 |
 
 ## 5. Not part of this plan
 
@@ -233,7 +232,7 @@ Values: open · in progress · done · blocked
 
 | WP | Title | Status | Note |
 |---|---|---|---|
-| WP1 | Run script and sandbox harness | open | |
+| WP1 | Run script and sandbox harness | done | acceptance: `workflow-setup` peak 58,532 of 1,000,000, 41 s, $0.35 list |
 | WP2 | Context guard hook | open | |
 | WP3 | Session settings and handoff in the templates | open | |
 | WP4 | `feature-implement` as one unit per session | open | |
@@ -246,3 +245,6 @@ Values: open · in progress · done · blocked
 | Date | Decision |
 |---|---|
 | 2026-12-14 | Plan created. Concept agreed with E1–E10 (headless orchestrator plus manual mode, guard at 70 %, bugfix split, Python 3, window from `project.md`, `auto`, no budget by default, two continuations, `all` removed). |
+| 2026-12-14 | P3 settled: the user commits, Claude proposes the message. |
+| 2026-12-14 | WP1 `run_unit.py`: values missing from the log print as `-`; exits with the exit code of `claude` (127 if it cannot start); `window` is the `contextWindow` of the main-session model in the result's `modelUsage`; `agents` counts `Agent`/`Task` calls of the main session; stdin closed (an open stdin delays `claude -p` by 3 s with a warning); stderr of `claude` passes through; `--permission-mode` refuses `bypassPermissions` (E7). |
+| 2026-12-14 | WP1 `make_sandbox.py` rebuilds the toy repository of the measurements exactly (same tree hash), branch `main`. |
