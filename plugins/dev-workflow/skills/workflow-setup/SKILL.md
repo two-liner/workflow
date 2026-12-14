@@ -92,4 +92,11 @@ so it has to be right.
    is part of a shared repo and the user may prefer to solve it locally
    (`.git/info/exclude`).
 
+6. **Verify the commands** once through the agent `dev-workflow:test-runner`
+   (what to run: `build`, `unit`; it reads them from the file just written).
+   Never run build or test commands in this session yourself – not even once to
+   try them: their output would fill the context. A command that fails or
+   cannot run → show the test-runner's result to the user and fix the line
+   together.
+
 Keep the file short. It is read at every workflow step.

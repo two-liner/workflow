@@ -43,7 +43,6 @@ An item stays open until the user confirms it is done.
 - Requirements: OK | violated: <…> | change: <REQ-x, decided on …> | no formal requirements
 - Documentation: updated <files> | checked: OK | incorrect/incomplete: <…> | external to-dos: <…> | n/a
 - Quality gate: passed | failed (attempt <n>) – blockers/notes: <…> – risk for following WPs: <…>
-- Next: confirmed by user | automatic
 - Open / notes: <…>
 
 ### Finish – <date>

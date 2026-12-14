@@ -8,6 +8,15 @@
 - Kind: first review | re-review (previous: <file>, head <sha>)
 - Reference: concept.md | PR description/ticket
 
+## Handoff
+
+- Status: in progress | done
+- Resume at: preparation | depth | environment | checks | report | afterwards | –
+- Review environment: <path | none>
+- Open decisions: <… | none>
+- Sessions: <session id: peak <tokens> of <window> (<n> %), ended | handed over | compacted>, one per session
+- Next command: </dev-workflow:pr-review <PR> | what the user has to do first>
+
 ## Recommendation
 
 **<ready to merge | ready once CI/HW evidence is in | changes required | needs fundamental discussion>**

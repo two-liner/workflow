@@ -15,8 +15,8 @@
 
 | Unit | Session | Context peak | Ended |
 |---|---|---|---|
-| analysis | <session id> | <tokens> of <window> (<n> %) | awaiting approval \| handed over \| compacted \| blocked |
-| fix | <session id> | <tokens> of <window> (<n> %) | fixed \| handed over \| compacted \| blocked |
+| analysis | <session id> | <tokens> of <window> (<n> %) | awaiting approval \| fix approved \| waiting for user \| handed over \| compacted \| blocked |
+| fix | <session id> | <tokens> of <window> (<n> %) | fixed \| waiting for user \| handed over \| compacted \| blocked |
 
 One row per session; a unit handed over gets a row for each of its sessions.
 
