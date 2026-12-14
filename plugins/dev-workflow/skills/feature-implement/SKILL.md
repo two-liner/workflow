@@ -1,7 +1,7 @@
 ---
 name: feature-implement
-description: Phase 2 of the feature workflow – implements the work packages (WP) of an approved concept.md one by one, commits sensibly, writes the documentation alongside, tests and analyzes, has each WP checked against concept, requirements and documentation and released by an independent quality gate before the next WP starts; at the end the pull request is prepared. Use when a designed feature is to be implemented, a work package implemented or "the next WP" worked on, or when the user asks about a feature's progress.
-argument-hint: "<feature-name> [WP-x | all]"
+description: Phase 2 of the feature workflow – implements one work package (WP) of an approved concept.md per session, or the finish unit that prepares the pull request once all WPs are done; continues a WP handed over by the context guard at the step its handoff names. Writes the documentation alongside, commits sensibly, has build, tests and checks run by the test-runner, has the WP checked against concept, requirements and documentation and released by an independent quality gate, then writes the handoff and names the next command. Use when a designed feature is to be implemented, a work package implemented, "the next WP" or a handed-over WP worked on, the pull request of a finished feature prepared, or when the user asks about a feature's progress.
+argument-hint: "<feature-name> [WP-x | finish]"
 ---
 
 # Implement feature (process 1, phase 2)
@@ -13,6 +13,12 @@ argument-hint: "<feature-name> [WP-x | all]"
 > **Languages:** talk to the user in the conversation language from `project.md`
 > (default: German). Write everything else in English – documents, code, code
 > comments, commit messages, PR texts, review reports.
+
+A session runs exactly **one unit**: one work package (WP), or the unit `finish`
+that prepares the pull request once all WPs are done. The next unit runs in a
+fresh session – chained by `/dev-workflow:feature-run <feature>` or started by
+the user with the command this unit names at its end. Everything a session needs
+is in `concept.md` and `progress.md`, not in an earlier chat.
 
 A work package is only **done** when all six points are met:
 
@@ -30,9 +36,6 @@ A work package is only **done** when all six points are met:
 6. **Quality gate passed** – `dev-workflow:quality-gate` has independently
    confirmed that implementation, concept and test setup are sensible and robust.
 
-Only then does the next WP start – automatically or after confirmation,
-depending on `project.md`.
-
 The review agents have separate questions so none of them checks too much at
 once: concept check "does it match the concept?", requirements check "is a
 requirement violated or does one need to change?", documentation check "does
@@ -43,6 +46,48 @@ waved through by yourself.
 The value of this workflow is that "done" is reliable. So never report a WP as
 done if a point is missing – not even "except for minor things". Then it is
 `in progress` or `blocked`, with a clear statement of what is missing.
+
+## Rules for every session
+
+They hold whatever the invocation or `project.md` says:
+
+- **One unit, then stop.** When the unit has ended (section "End of the unit"),
+  the session does nothing more: no next WP, no `finish` – also not on "all",
+  "continue" or "After each work package: automatic" (that setting is applied by
+  `feature-run`). Name the next command instead. If this session already ended a
+  unit and is invoked again, do not start another one: name the command for a
+  new session.
+- **Build, tests and checks only through `dev-workflow:test-runner`.** Never run
+  a build, test, check, linter, formatter or documentation build command
+  yourself – not as a quick check, not for a single test, not to look at a
+  failure, and not as a snippet that runs the code under test (`python -c`, a
+  REPL, a scratch script). Every such run goes to the test-runner, with a test
+  filter if one test is enough: their output would fill this session's context,
+  the test-runner returns only the failures.
+- **Long output into files.** Other commands with possibly long output (a full
+  `git diff`, logs, generated files) write to a file under `.workflow/runs/`,
+  which you read selectively; `git status`, `git log --oneline` and
+  `git diff --stat` are fine. Agents get paths and diff commands, not contents.
+- **Handoff before waiting.** Before you ask the user something the unit waits on
+  (a decision, an HW test result, a blocker), write the handoff (status, step,
+  open decision): in a headless session the question ends the session.
+
+## When the context guard fires
+
+The plugin's hook adds this line after a tool call once the session's context
+reaches the threshold from `project.md`:
+`Context <n> % (threshold <t> %): finish the current step, write the handoff, end the session.`
+Then:
+
+1. Finish the step you are in, but do not start the next one. If the step cannot
+   be finished in the room left (e.g. `implement` with several acceptance
+   criteria open), stop at a consistent point inside it.
+2. Commit what the Git rules allow.
+3. End the unit (section "End of the unit") with status `in progress` and
+   `Resume at` set to the next step – or to the current one if you stopped
+   inside it, with what of it is done and what is left under "Open / notes".
+4. End the session. Handing over is not a failure: a new session continues from
+   the handoff. The line repeats on every tool call until then; keep wrapping up.
 
 ## Git rules
 
@@ -66,30 +111,62 @@ Rules:
   workflow terms as content.
   - good: `uart: receive via DMA with ring buffer and timeout detection`
   - bad: `WP-3 implemented`, `fix review findings`
-- **Never commit:** `.hwtest/`, build artifacts, credentials. Feature documents
-  only if `project.md` says so.
+- **Handing over:** commit what builds on its own. WP changes left uncommitted
+  are listed in the handoff (`End commit: <sha> + uncommitted: <files>`).
+- **Never commit:** `.hwtest/`, `.workflow/runs/`, build artifacts, credentials.
+  Feature documents only if `project.md` says so.
 - **Never push.** When a push makes sense (backup, remote CI should run, PR),
   suggest the command to the user, e.g. `git push -u origin <branch>`. They run
   it themselves.
 
-## 0. Preparation
+## 0. Preparation (`preparation`)
 
-1. Read `.workflow/project.md` (missing → skill `workflow-setup`).
+1. Read `.workflow/project.md` (missing → skill `workflow-setup`), including the
+   section "Sessions".
 2. Read `concept.md` and `progress.md` in the feature folder. If the concept is
    not `approved`, stop and refer to `feature-concept`.
 3. If `progress.md` is missing, create it from `templates/progress.md`.
-4. Pick the WP: the one given, otherwise the first `open` one whose dependencies
-   are `done`. With `all`: work through them in order, following the
-   continuation rule from step 5.
-5. Read `research.md` only in the sections relevant to the WP.
-6. Check the branch (Git rules). The working directory must be clean; if there
-   are unrelated uncommitted changes, ask the user instead of taking them along.
-7. Record the **start commit** (`git rev-parse HEAD`) in the WP's log in
-   `progress.md`. All reviews see exactly `git diff <start-commit>..HEAD` – so
-   commit before the reviews (without commits by Claude: see Git rules).
-8. Set the WP's status to `in progress`.
+4. Pick the unit:
+   - **`all`:** answer that `all` was removed because every WP runs in a session
+     of its own: `/dev-workflow:feature-run <feature>` runs the open WPs and
+     `finish`, each in a fresh session; without it, run
+     `/dev-workflow:feature-implement <feature>` once per WP. Change nothing, stop.
+   - **Only a question about progress:** answer from `progress.md` (table,
+     handoffs, pending external updates); change nothing.
+   - **`WP-x`:** that WP. `done` → say so and stop. Dependencies not `done` →
+     name them and stop. Another WP `in progress` → ask before starting this one.
+   - **`finish`:** the unit `finish` (step 6). WPs not `done` → name them and stop.
+   - **Nothing given:** the WP `in progress`; else the first `open` WP whose
+     dependencies are `done`; else `finish` if all WPs are `done` and the Finish
+     entry is not; else report the feature as finished. If only `blocked` WPs or
+     WPs depending on them remain, name what they need and stop.
+5. **Resume** a WP `in progress` (handed over or waiting for the user) or a
+   `blocked` WP the user named – do not restart it:
+   - Take start commit, `Resume at` and open decisions from its handoff. Keep
+     the start commit; status `in progress`, Session `${CLAUDE_SESSION_ID}`.
+   - Check the state with `git log --oneline <start-commit>..HEAD` and
+     `git status`. Uncommitted changes belong to the WP if the handoff lists them
+     or Claude does not commit; other changes → ask.
+   - An open decision the user has not answered (in the invocation or in
+     `progress.md`) → ask; never decide it yourself.
+   - Read `research.md` only where the step needs it and continue at the step in
+     `Resume at`. Steps before it are finished – their results are in the WP's
+     "Result"; do not repeat them.
+6. **New WP:**
+   1. Read `research.md` only in the sections relevant to the WP.
+   2. Check the branch (Git rules). The working directory must be clean; if there
+      are unrelated uncommitted changes, ask the user instead of taking them along.
+   3. Add the WP's log entry from the template and record the **start commit**
+      (`git rev-parse HEAD`) in its handoff. All reviews see exactly
+      `git diff <start-commit>..HEAD` – so commit before the reviews (without
+      commits by Claude: see Git rules).
+   4. Set the WP's status to `in progress` and its Session to `${CLAUDE_SESSION_ID}`.
 
-## 1. Implement
+**Keep the handoff current:** when a step is finished, write its result into the
+WP's "Result" and set `Resume at` to the next step. Then even a session that ends
+unexpectedly can be continued.
+
+## 1. Implement (`implement`)
 
 - Follow the concept: interfaces, error handling, hardware boundary.
 - Follow the project conventions (`project.md`, CLAUDE.md, linter configs,
@@ -107,7 +184,7 @@ Rules:
   `concept.md` and record it in the change log. Check whether a **requirement**
   is affected (see step 3).
 
-## 2. Tests and checks
+## 2. Tests and checks (`tests`)
 
 ### Test type `unit`
 - Write tests for the acceptance criteria (including error cases), in the test
@@ -116,10 +193,10 @@ Rules:
 - Have build, tests and local checks run by the agent `dev-workflow:test-runner`
   (commands from `project.md`, base commit = start commit for comparing check
   findings). It reports only failures and new findings.
-- On failures: fix the cause, run again. After three unsuccessful rounds stop and
-  report to the user instead of guessing further. Do not weaken or disable tests
-  and do not suppress check findings to get green – a suppression only with a
-  justification in the code and a note to the user.
+- On failures: fix the cause, run again. After three unsuccessful rounds stop,
+  set the WP `blocked` and report to the user instead of guessing further. Do
+  not weaken or disable tests and do not suppress check findings to get green –
+  a suppression only with a justification in the code and a note to the user.
 
 ### Test type `hw`
 Flashing is always done by the user. Hardware test code does not stay in the project.
@@ -129,9 +206,10 @@ Flashing is always done by the user. Hardware test code does not stay in the pro
   hand.
 - If `project.md` has an automated HW test command, you may start it via
   `dev-workflow:test-runner`.
-- Otherwise: build what is possible without hardware and ask the user to flash,
-  run and report the result. Wait for their answer – an HW test only counts as
-  passed once the result is in.
+- Otherwise: build what is possible without hardware (through the test-runner),
+  write the handoff (`Resume at: tests`, open decision: HW test result) and ask
+  the user to flash, run and report the result. An HW test only counts as passed
+  once the result is in.
 - Log result and observation in `progress.md`.
 - If the WP changed production code only for the test (debug output, test
   hooks), remove it again unless the concept intends it.
@@ -145,7 +223,7 @@ skill `pr-review`), not to the DoD of a single WP. If the user has pushed in
 between and a fetch command is configured, the `test-runner` may read the
 result; treat new blocking findings like test failures.
 
-## 3. Check concept, requirements and documentation
+## 3. Check concept, requirements and documentation (`reviews`)
 
 Commit first (or diff according to the Git rules), then call **these agents in
 parallel** (all read-only):
@@ -181,7 +259,7 @@ Results:
 
 After code changes resulting from the reviews, run tests and checks again.
 
-## 4. Quality gate
+## 4. Quality gate (`gate`)
 
 Only once points 1–5 of the definition of done are met, call the agent
 `dev-workflow:quality-gate` with scope `WP`. It deliberately does not get your
@@ -201,16 +279,42 @@ Result:
   - If you think a blocker is unjustified, do not overrule it yourself; present
     it to the user with your reasoning. The gate must not be overruled by the
     party it checks.
-- If a WP fails the gate a **second** time: stop, status `blocked`, report the
-  open blockers to the user – regardless of whether work should continue
-  automatically.
+- If a WP fails the gate a **second** time – attempts count across sessions, see
+  the WP's "Result" – stop, status `blocked`, report the open blockers to the user.
 
-## 5. Finish and continue
+## 5. Finish up the WP (`finish-up`)
 
 1. Check the definition of done point by point. Everything committed?
-2. Update `progress.md`: table and log entry (commits, tests, checks, review
-   results, documentation, pending external updates).
-3. Short report to the user:
+2. Update the WP's "Result" in `progress.md`: commits, tests, checks, review
+   results, documentation, pending external updates.
+3. Set the WP's status to `done` and end the unit.
+
+## End of the unit
+
+Every unit ends like this – done, blocked, waiting for the user, handed over by
+the guard, or stopped on an error:
+
+1. **Peak context:** read `.workflow/runs/context-${CLAUDE_SESSION_ID}.txt`. Line 1
+   is `peak=<tokens> window=<tokens> percent=<n>`, a line `compacted` follows
+   after an auto compaction. No file → `peak unknown` (the hook needs Python 3.10+).
+2. **Handoff** in the unit's log entry (the WP's, or "Finish"):
+   - Status: `done`, `in progress` (handed over or waiting for the user) or `blocked`
+   - Resume at: the step to continue, `–` when done
+   - Start commit (WPs only); End commit: `git rev-parse HEAD` before the
+     `progress.md` commit, plus uncommitted WP changes (Git rules)
+   - Open decisions: what only the user can decide, or `none`
+   - Sessions: one more entry for this session:
+     `${CLAUDE_SESSION_ID}: peak <tokens> of <window> (<n> %), <how it ended>` –
+     `handed over` if the guard fired, `compacted` if the peak file says so,
+     else `ended`
+   - Next command: see below
+3. **Table row** (WPs only): status and the check columns, Session
+   `${CLAUDE_SESSION_ID}`, Context peak = the highest `<n> %` of the WP's
+   sessions, plus `handed over` or `compacted` if any of them was.
+4. **Commit** according to the Git rules (`progress.md` only if feature documents
+   are committed).
+5. **Report** to the user, briefly (for `finish`: traceability result and the
+   path of `pr-description.md`):
    - what was implemented (commits with short description)
    - documentation updated (files)
    - tests and checks (unit: count; HW: result + where the test is)
@@ -218,32 +322,42 @@ Result:
      notes, risk for following WPs)
    - open points, especially pending external updates (requirement sources,
      external documents)
-   - if useful: suggested push command
-4. Continue according to `project.md` ("After each work package"):
-   - **confirmation** (default): wait for the user before the next WP starts.
-   - **automatic**: continue directly with the next WP – but only if the quality
-     gate PASSED, reports no risk for following WPs and no requirement change is
-     awaiting a decision. Otherwise stop and ask. A WP with test type `hw` waits
-     for the user's result anyway.
-   If the user said something else when invoking (e.g. "all without asking"),
-   that applies for this run.
+   - context peak, and for a handover the step the next session resumes at
+   - the next command; if useful, a push command
+6. **Stop.** The session ends here.
 
-## 6. Feature done → prepare the pull request
+Next command – `<run>` is `/dev-workflow:feature-run <feature>` if `Mode` in
+"Sessions" is `orchestrated`, else `/dev-workflow:feature-implement <feature>`:
 
-Once all WPs are done:
+| The unit ended with | Next command |
+|---|---|
+| WP `done`, WPs left | `<run>` |
+| WP `done`, all WPs `done` | `<run>`; manual: `/dev-workflow:feature-implement <feature> finish` |
+| handed over by the guard | `<run>` – it picks the WP `in progress` first |
+| waiting for the user, `blocked` | what the user has to do or decide, then `claude --resume ${CLAUDE_SESSION_ID}` (this session) or `/dev-workflow:feature-implement <feature> WP-x` (a new one) |
+| Finish `done` | push and PR commands (step 6), then `/dev-workflow:pr-review <PR>` |
 
-1. Run `dev-workflow:requirements-checker` in mode `pr` over the whole branch
-   (`git diff <merge-base>..HEAD`, merge base with the base branch from
-   `project.md`) – this yields the traceability requirement → WP → evidence.
-2. Draft the PR description in English and store it in the feature folder as
-   `pr-description.md`: purpose, main changes, documentation changes,
-   requirements matrix (or "no formal requirements"), test evidence (unit, HW
-   logs), checks, open points, pending external updates (requirement sources,
-   external documents).
-3. Suggest the commands to the user – they run them:
+## 6. Unit `finish`: prepare the pull request
+
+Runs in a session of its own once all WPs are `done`; its state is the "Finish"
+entry in the log of `progress.md` (template). Steps: `traceability`,
+`pr-description`.
+
+1. Add the "Finish" entry if it is missing, status `in progress`. A Finish entry
+   `in progress` continues at its `Resume at`.
+2. `traceability`: run `dev-workflow:requirements-checker` in mode `pr` over the
+   whole branch (`git diff <merge-base>..HEAD`, merge base with the base branch
+   from `project.md`) – this yields the traceability requirement → WP → evidence.
+3. `pr-description`: draft the PR description in English and store it in the
+   feature folder as `pr-description.md`: purpose, main changes, documentation
+   changes, requirements matrix (or "no formal requirements"), test evidence
+   (unit, HW logs), checks, open points, pending external updates (requirement
+   sources, external documents).
+4. End the unit with Finish status `done`. Its next commands are for the user to
+   run:
    - push, e.g. `git push -u origin <branch>`
    - create the PR with the platform CLI from `project.md`, e.g.
      `gh pr create --title "<title>" --body-file <feature folder>/pr-description.md`
-4. Point to the **PR review** process (`/dev-workflow:pr-review <PR>`): it runs
-   once the PR exists and CI has run on the head commit, and checks the feature
-   as a whole including CI result and HW regression.
+   - then the **PR review** process (`/dev-workflow:pr-review <PR>`): it runs
+     once the PR exists and CI has run on the head commit, and checks the
+     feature as a whole including CI result and HW regression.
