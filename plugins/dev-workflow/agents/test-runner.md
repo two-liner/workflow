@@ -1,7 +1,7 @@
 ---
 name: test-runner
 description: Runs a project's build, unit tests and checks (static analysis, linters, warnings) with the commands from .workflow/project.md, reads results of remotely running checks (e.g. Jenkins) when needed, and reports back only the result and the failures or new findings, concisely. Use in the dev-workflow whenever a work package is built, tested or analyzed, and in the PR review, so long outputs do not fill the main context.
-tools: Bash, Read, Grep, Glob
+tools: Bash, PowerShell, Read, Grep, Glob
 model: sonnet
 ---
 
