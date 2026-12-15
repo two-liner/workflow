@@ -88,6 +88,8 @@ Requirement sources and external documents still to update: <…>
 
 ---
 
+<!-- Every block below also goes into the chat, in full, at the end of the unit that wrote it. -->
+
 ## Comments to copy (entry B)
 
 ### Summary comment
@@ -109,7 +111,7 @@ Requirement sources and external documents still to update: <…>
 ### 🟡 2 — `<file:line>` ↩ reply in the thread by `<login>`
 
 ````markdown
-<reply that addresses the open point or the counter-argument directly>
+<reply that addresses the open point or the counter-argument directly; a commit as [`<short sha>`](<commit URL>)>
 ````
 
 ## Replies to paste (entry C)
@@ -117,5 +119,5 @@ Requirement sources and external documents still to update: <…>
 ### 1 — `<file:line>` ↩ thread by `<login>`
 
 ````markdown
-<implemented: what changed, commit <sha>, the new tests and that they fail without the change · argued against: the counter-argument with evidence · duplicate: Same comment as on line <n>; answered there (`<sha>`).>
+<implemented, once the fix commit exists: what changed, commit [`<short sha>`](<commit URL>), the new tests and that they fail without the change · argued against: the counter-argument with evidence · duplicate: Same comment as on line <n>; answered there ([`<short sha>`](<commit URL>)).>
 ````

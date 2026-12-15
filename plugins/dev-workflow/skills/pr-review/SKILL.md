@@ -66,6 +66,10 @@ They hold whatever the invocation or `project.md` says:
   on (depth for entry B, CI still running, HW results, which findings to fix),
   write the handoff into the report: in a headless session the question ends
   the session.
+- **Comments and replies in the chat.** Every comment and thread reply a unit
+  wrote (entry B comments, entry C replies, the fix unit's replies) goes into
+  the chat in full at the end of the unit, unasked, each in its own block with
+  four backticks as in the report. A pointer to the report is not enough.
 
 ## When the context guard fires
 
@@ -352,6 +356,11 @@ The report:
     places is one comment naming the other places. Address the author directly
     and factually ("please …"), never judging the person. Code in a suggestion
     follows the repository's comment rules.
+  - A commit named in a comment or reply – a fix, the author's commit in a
+    re-review – is a link: ``[`<short sha>`](<commit URL>)``, the commit URL
+    being the repository's web URL (from the PR's URL) plus
+    `/commit/<full sha>` – Gitea and GitHub; GitLab `/-/commit/<full sha>`.
+    Never a bare sha or a placeholder.
 - **Entry C – requests:** per request its number, the thread's `file:line` as
   the platform shows it, who asked, the verdict and its evidence; for
   `argue against`, `absolute edge case` and `duplicate` the reply to paste, in
@@ -408,14 +417,17 @@ Runs in a session that did not run the review.
    contradicts docs a fix just updated, a separate commit there makes them true
    again.
 4. Suggest one push command for every branch changed; the user pushes.
-5. **Entry C – replies:** one per thread in the order of the discussion, in the
-   block form of step 4, headed `` `file:line` ↩ thread by `<login>` ``:
-   - implemented: what changed in one or two sentences, the commit, the new
-     tests and that they fail without the change (`<sha>` placeholders if the
-     user commits – say so);
+5. **Entry C – replies**, written only once the fix commits exist: one per
+   thread in the order of the discussion, in the block form of step 4, headed
+   `` `file:line` ↩ thread by `<login>` ``. If the user commits the fixes, write
+   the handoff first (`Resume at: fix`, open decision: the commits for findings
+   <numbers>) and wait; once they are in, mark the findings from `git log`.
+   - implemented: what changed in one or two sentences, the commit as a link
+     (step 4), the new tests and that they fail without the change;
    - an extra finding: a paragraph of its own, with its test;
    - a wrong background claim: one factual sentence that corrects it;
-   - duplicate: "Same comment as on line <n>; answered there (`<sha>`).";
+   - duplicate: "Same comment as on line <n>; answered there
+     ([`<short sha>`](<commit URL>)).";
    - partly the business of a later branch: what this PR does and which branch
      changes it;
    - rejected and absolute edge cases: the reply from step 4.
@@ -470,17 +482,18 @@ handed over by the guard, or stopped on an error:
    for a re-review; with the current checkout, switch back to the remembered
    branch. Remove the snippets in `.workflow/runs/<PR id>/`. A review
    `in progress` keeps its environment for the next session.
-4. **Report** to the user: the summary in the conversation language; for entry
-   B the comments in full, for entry C the replies in full; context peak, and
-   for a handover the step the next session resumes at; the next command.
+4. **Report** to the user: the summary in the conversation language; every
+   comment and reply this unit wrote, in full (rule "Comments and replies in
+   the chat"); context peak, and for a handover the step the next session
+   resumes at; the next command.
 5. **Stop.** The session ends here.
 
 | The unit ended with | Next command |
 |---|---|
 | `done`, entry B | none – the user posts the comments; when the colleague pushes changes, `/dev-workflow:pr-review <PR>` in a new session (re-review) |
 | `done`, entry A | if fixes were made: the push command, then `/dev-workflow:pr-review <PR>` (re-review) – with remote CI, once CI has run on the new state |
-| `done`, entry C | the push command, if fixes were made; the user posts the replies and resolves the threads on the list; on a further round of requests `/dev-workflow:pr-review <PR> requests` in a new session |
+| `done`, entry C | the push command, if fixes were made; after the push the user posts the replies and resolves the threads on the list; on a further round of requests `/dev-workflow:pr-review <PR> requests` in a new session |
 | waiting for the findings to fix (entries A and C) | `/dev-workflow:pr-review <PR> fix <numbers>` in a new session (it records the selection and fixes); the user may also answer here, then the fixes run in a new session |
 | selection recorded in this session (entries A and C) | `/dev-workflow:pr-review <PR>` (a new session; it fixes the selected findings) |
 | handed over by the guard | `/dev-workflow:pr-review <PR>` – it continues at the step in the report's handoff |
-| waiting for the user (depth, CI, HW results) | what the user has to do, then `claude --resume ${CLAUDE_SESSION_ID}` (this session) or `/dev-workflow:pr-review <PR>` (a new one) |
+| waiting for the user (depth, CI, HW results, fix commits) | what the user has to do, then `claude --resume ${CLAUDE_SESSION_ID}` (this session) or `/dev-workflow:pr-review <PR>` (a new one) |

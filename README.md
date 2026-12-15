@@ -365,16 +365,20 @@ scenario the system rules out) are left out, with the reason, under
 **Comments.** Each comment has a severity (🔴 must be fixed before merge, 🟠
 should be changed, 🟡 please check or consider, ⚪ minor), a `file:line` inside
 the diff the platform shows, and the parts Problem, Background and Suggestion. It
-sits in a code block of its own, ready to paste. After the report you can ask
-about a single point ("is this change OK?"); the answer starts with a verdict and
-gives comment text only where a comment makes sense.
+sits in a code block of its own, ready to paste, in the report and in the chat:
+every session that writes comments or replies prints all of them in full at its
+end. A commit a comment or reply names is a link to it on the platform. After
+the report you can ask about a single point ("is this change OK?"); the answer
+starts with a verdict and gives comment text only where a comment makes sense.
 
 **Requested changes (C).** On your own PR, `pr-review <PR> requests` takes the
 open threads, checks each request like a finding (reproduced with a test where
 it is about behavior) and proposes to implement it or to argue against it. You
 select; the fix session first checks that the PR still merges, then implements
 one commit per request, test first, merges up through stacked branches and
-writes one reply per thread plus the list of threads to resolve once pushed.
+writes one reply per thread plus the list of threads to resolve once pushed. The
+replies are written once the fix commits exist; if you commit yourself, they wait
+for your commits.
 
 **CI.** Without a green CI result on the reviewed head commit a PR is never
 rated "ready to merge". A project without remote CI (no check in `project.md`
