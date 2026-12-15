@@ -7,14 +7,13 @@ Claude Code plugin marketplace `entwicklung-workflow` with one plugin, `dev-work
 Users install it with `claude plugin marketplace add` and
 `claude plugin install dev-workflow@entwicklung-workflow`; `README.md` is the user guide.
 
-Active plan: `doc/plans/session-per-work-unit.md`. Read it before the next work package.
-
 ## Build and test
 
 - Nothing to build. Check the plugin with `claude plugin validate plugins/dev-workflow`.
-- Script tests: `python -m unittest discover -s tests -t .` (from WP1 of the plan on).
+- Script tests: `python -m unittest discover -s tests -t .`.
 - Skill changes are checked by headless runs in a sandbox repository outside this repository,
-  with the plugin loaded through `--plugin-dir plugins/dev-workflow` (see the plan).
+  with the plugin loaded through `--plugin-dir plugins/dev-workflow` (README, "Working on the
+  plugin").
 
 ## Rules for Claude
 
