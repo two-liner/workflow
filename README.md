@@ -177,14 +177,14 @@ own. Handing over is not a failure.
 
 ### 1. Get the plugin
 
-**From GitHub (recommended)** – no clone needed:
+**From the Git server (recommended)** – no clone needed:
 
 ```powershell
-claude plugin marketplace add two-liner/workflow
+claude plugin marketplace add git@code.go-merkur.local:Daniel.Lauer/workflow-plugin.git
 ```
 
-If the repository is private, the machine needs access to it (e.g. log in with
-`gh auth login` first).
+The machine needs SSH access to the repository (your SSH key in your account on
+`code.go-merkur.local`); `git ls-remote` with the same URL checks it.
 
 **From a local folder** (clone or copy of this repository):
 
@@ -525,7 +525,8 @@ the plugin path); the two commands then only bring the installed version that
 |---|---|
 | Skills do not appear | plugin not installed or not enabled – `claude plugin list`, then `claude plugin enable dev-workflow@entwicklung-workflow`; restart Claude Code |
 | A skill cannot start an agent (`dev-workflow:<name>` not found) | check the agent names with `/agents`; if they appear without the `dev-workflow:` prefix, adjust the agent references in the skills |
-| Marketplace from GitHub cannot be added | private repo without access – log in (`gh auth login`) or add the marketplace from a local clone |
+| Marketplace from the Git server cannot be added | no SSH access – add your SSH key on `code.go-merkur.local` and check with `git ls-remote git@code.go-merkur.local:Daniel.Lauer/workflow-plugin.git`, or add the marketplace from a local clone |
+| Adding fails with "source doesn't match its extraKnownMarketplaces entry" | the marketplace was added before from another source (GitHub, a local folder) and is recorded under `extraKnownMarketplaces` in `~/.claude/settings.json` – change that entry's `source` to the new URL or delete it, then add the marketplace again |
 | No guard line, handoffs say `peak unknown` | no Python 3.10+ as `python3` or `python` (the Windows Store stub does not count) – install Python and check `python --version` |
 | Sessions reach automatic compaction | `Context window (tokens)` larger than the model's window – set it in `project.md` |
 | `feature-run` does not start | no `progress.md` (approve the concept first) or no Python 3.10+ |
@@ -546,8 +547,8 @@ points Claude Code to a Git Bash it does not find on its own.
 **Your installation follows the checkout.** If the marketplace was added from
 this clone, every new session runs the branch checked out here, with its
 uncommitted changes – not the version `claude plugin list` shows. To keep a
-stable version live while you work on a branch, install from GitHub or from a
-second clone that stays on `master`.
+stable version live while you work on a branch, install from the Git server or
+from a second clone that stays on `master`.
 
 **Test a branch without installing it.** Load the plugin from the working tree
 with `--plugin-dir`, and disable the installed copy in the test project so the
