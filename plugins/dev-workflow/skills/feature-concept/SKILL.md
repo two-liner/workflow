@@ -1,6 +1,6 @@
 ---
 name: feature-concept
-description: Phase 1 of the feature workflow – clarify requirements, research if needed (code and/or hardware) and develop a software concept with testable work packages until the user approves it. Use when a new feature is to be planned, designed or prepared, when the user wants to understand hardware/datasheets for a feature, or needs a concept or work packages for an implementation – even if they do not explicitly say "concept". Not for the implementation itself (use feature-implement).
+description: Phase 1 of the feature workflow – clarify requirements, research if needed (code and/or hardware) and develop a software concept with testable work packages, sized by the measured context peaks of earlier features, until the user approves it; the session then ends with the command that runs the work packages in fresh sessions. Use when a new feature is to be planned, designed or prepared, when the user wants to understand hardware/datasheets for a feature, or needs a concept or work packages for an implementation – even if they do not explicitly say "concept". Not for the implementation itself (use feature-implement).
 argument-hint: "<feature-name> [short description]"
 ---
 
@@ -20,6 +20,22 @@ acceptance criteria. A vague concept makes the later concept check worthless.
 
 No production code is written in this phase.
 
+The concept is one **unit**: its session ends when the concept is approved and
+`progress.md` exists. Every work package then runs in a fresh session of its
+own; everything they need is in the feature folder, not in this chat.
+
+## When the context guard fires
+
+The plugin's hook adds this line after a tool call once the session's context
+reaches the threshold from `project.md`:
+`Context <n> % (threshold <t> %): finish the current step, write the handoff, end the session.`
+Then finish the step you are in without starting the next one, and hand over in
+`concept.md`: status stays `draft`; under "Open points" add
+`Handoff <date>: resume at step <n> (<name>); done: <…>; open: <…>; session ${CLAUDE_SESSION_ID}, peak <n> %`
+(peak from `.workflow/runs/context-${CLAUDE_SESSION_ID}.txt`). Commit if
+feature documents are committed, name `/dev-workflow:feature-concept <feature-name>`
+as the next command and end the session. Handing over is not a failure.
+
 ## 0. Preparation
 
 - Read `.workflow/project.md`. If it is missing, run the `workflow-setup` skill
@@ -27,7 +43,8 @@ No production code is written in this phase.
 - Feature folder: `<feature documents location>/<feature-name>/` (default
   `docs/features/<feature-name>/`). Name in kebab-case.
 - If a `concept.md` already exists there, continue from its state instead of
-  starting over.
+  starting over – at the step a handoff under "Open points" names, which you
+  remove once that step is done.
 
 ## 1. Clarify requirements
 
@@ -81,8 +98,16 @@ Use `templates/concept.md`. What matters:
   only the thin layer below remains untestable without hardware. If that does
   not make sense in the project, justify briefly.
 - **Cut work packages.** Each WP can be implemented and checked on its own and
-  ideally fits into one session. Prefer several small WPs over one big one.
-  Order them so that uncertainties (unclear hardware) are resolved early.
+  runs in one session, which hands over at the context threshold from
+  `project.md`. Prefer several small WPs over one big one. Order them so that
+  uncertainties (unclear hardware) are resolved early.
+- **Size them by measured peaks.** Search `^\| WP-` in the `progress.md` files
+  of earlier features (`<feature documents location>/*/progress.md`): the
+  column `Context peak` shows how much of the window each WP took, `handed over`
+  or `compacted` marks one that was cut too large. Compare each planned WP
+  (files, acceptance criteria, tests, documentation) with those and cut one
+  that resembles a handed-over WP smaller. No earlier peaks → rule of thumb:
+  one WP per interface or module, with its tests and documentation.
 - **Map requirements.** Each WP names the REQ ids it contributes to. Every valid
   requirement must appear in at least one WP.
 - **Plan the documentation.** If the project has documentation (`project.md`):
@@ -115,8 +140,11 @@ decide in the summary.
 
 Give the user a short summary: architecture in 3–5 sentences, requirements (or
 "no formal requirements"), list of WPs with requirements, test type and
-documentation, affected external documents, result of the requirements check,
-open points. Revise until they are satisfied.
+documentation, the peaks the WP sizes are based on (or "no earlier peaks"),
+affected external documents, result of the requirements check, open points.
+Revise until they are satisfied. In a headless session the question ends the
+session: the concept stays `draft`, and `/dev-workflow:feature-concept <feature-name>`
+with the approval or the changes continues from it.
 
 Only on explicit approval:
 - Set `Status: approved` in `concept.md`.
@@ -124,8 +152,11 @@ Only on explicit approval:
   (template in the `feature-implement` skill).
 - If feature documents are to be committed according to `project.md`: create
   the feature branch (convention from `project.md`) and commit the concept.
-- Point out that the next step is `/dev-workflow:feature-implement <feature-name>`
-  – ideally in a new session, everything needed is in the files.
+- Name the next command and stop – the session ends here, without starting a
+  WP: `/dev-workflow:feature-run <feature-name>` if `Mode` in "Sessions" is
+  `orchestrated`, else `/dev-workflow:feature-implement <feature-name>` (it
+  starts with WP-1). Mention this session's context peak
+  (`.workflow/runs/context-${CLAUDE_SESSION_ID}.txt`, `peak unknown` without it).
 
 Do not start implementing without approval, even if it seems obvious: the
 concept is the yardstick for all following checks.

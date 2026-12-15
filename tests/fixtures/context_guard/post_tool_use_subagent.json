@@ -1,0 +1,30 @@
+{
+  "session_id": "e98365cd-056f-4883-ad55-fb1603b914b0",
+  "transcript_path": "C:\\work\\transcripts\\e98365cd-056f-4883-ad55-fb1603b914b0.jsonl",
+  "cwd": "C:\\work\\sandbox",
+  "scratchpad_dir": "C:\\work\\scratchpad",
+  "prompt_id": "4c45cb05-aefe-4fc4-bea9-a11d797b1752",
+  "permission_mode": "auto",
+  "agent_id": "a1f4866b6b50602a4",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Read",
+  "tool_input": {
+    "file_path": "C:\\work\\sandbox\\README.md"
+  },
+  "tool_response": {
+    "type": "text",
+    "file": {
+      "filePath": "C:\\work\\sandbox\\README.md",
+      "content": "# sensorlib\n\nSmall Python helpers for processing sensor samples. Pure Python 3.10+, no dependencies.\n\n## API\n\n### `moving_average(values, window)`\n\nTrailing moving average. `output[i]` is the mean of `values[i-window+1 .. i]`.\n\n- `values`: sequence of numbers\n- `window`: samples per average, `1 <= window <= len(values)`\n- returns a list with `len(values) - window + 1` entries\n- raises `ValueError` if `window` is out of range\n\n## Development\n\nRun the tests from the repository root:\n\n    python -m unittest discover -s tests -t .\n",
+      "numLines": 21,
+      "startLine": 1,
+      "totalLines": 21
+    }
+  },
+  "tool_use_id": "toolu_01YWCQNjZ6mUTVCspw2nBdop",
+  "duration_ms": 23
+}

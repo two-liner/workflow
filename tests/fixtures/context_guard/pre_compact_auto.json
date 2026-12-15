@@ -1,0 +1,9 @@
+{
+  "session_id": "e98365cd-056f-4883-ad55-fb1603b914b0",
+  "transcript_path": "C:\\work\\transcripts\\e98365cd-056f-4883-ad55-fb1603b914b0.jsonl",
+  "cwd": "C:\\work\\sandbox",
+  "permission_mode": "auto",
+  "hook_event_name": "PreCompact",
+  "trigger": "auto",
+  "custom_instructions": null
+}
