@@ -6,7 +6,7 @@ checked workflows:
 | Process | Command | What it does |
 |---|---|---|
 | 1 – Feature | `/dev-workflow:feature-concept` → `/dev-workflow:feature-run` | requirements and concept first, then implementation work package by work package, each in a fresh session and checked before the next starts |
-| 2 – PR review | `/dev-workflow:pr-review` | reviews your own PR or a colleague's, with a depth that fits the PR |
+| 2 – PR review | `/dev-workflow:pr-review` | reviews your own PR or a colleague's, with a depth that fits the PR, or works through the changes reviewers requested on yours |
 | 3 – Bugfix | `/dev-workflow:bugfix` | reproduce, prove the root cause, regression test first, then fix |
 
 It is independent of programming language, build system and CI. Everything
@@ -256,6 +256,7 @@ Re-run it any time to change settings, or edit `.workflow/project.md` directly.
 /dev-workflow:pr-review 123                       review PR 123 (depth is proposed)
 /dev-workflow:pr-review 123 light                 review with a given depth
 /dev-workflow:pr-review 123 fix 1, 3              fix findings 1 and 3 of the review of your PR
+/dev-workflow:pr-review 123 requests              judge the changes reviewers requested on your PR 123
 /dev-workflow:bugfix PROJ-456                     analyze a bug from a ticket
 /dev-workflow:bugfix "RX loses bytes at 1 Mbaud"  analyze a bug from a description
 /dev-workflow:bugfix PROJ-456 approved            fix it once you approved the fix plan
@@ -330,13 +331,13 @@ whole branch, `pr-description.md`, suggested push and PR commands.
 
 ### Process 2 – PR review
 
-Two entry points:
+Three entry points:
 
-| | A – own feature or bugfix | B – colleague's review request |
-|---|---|---|
-| Reference | `concept.md` / `bug.md` | PR description, ticket, commits |
-| Depth | `full` | proposed, you confirm |
-| Findings | shown to you, you select what gets fixed; the fixes run in a new session | copy-ready comments (English) |
+| | A – own feature or bugfix | B – colleague's review request | C – changes requested on your PR |
+|---|---|---|---|
+| Reference | `concept.md` / `bug.md` | PR description, ticket, commits | the open review threads |
+| Depth | `full` | proposed, you confirm | none – the requests set the scope |
+| Findings | shown to you, you select what gets fixed; the fixes run in a new session | copy-ready comments (English) | each request judged (implement or argue against), you select; the fixes run in a new session, then one reply per thread |
 
 Depths:
 
@@ -350,6 +351,31 @@ The review runs in a separate environment (worktree, separate folder or custom
 script – configurable, including sibling repos or source includes), so your
 working copy is never touched. Comments are never posted for you.
 
+**Discussion and evidence.** The review reads the PR's description and
+discussion (reviews, line threads, open or resolved) read-only, with the access
+configured in `project.md`; without it, you paste the description. A point
+already raised is not raised again, an author's counter-argument is checked, and
+settled threads are listed for you to resolve. Every finding is checked before
+it goes into the report – context in the head, callers, origin, dependency
+sources, a compiled snippet for language facts – and what could not be proven
+is phrased as a question. Findings that only cover an absolute edge case (a
+scenario the system rules out) are left out, with the reason, under
+"Deliberately left out".
+
+**Comments.** Each comment has a severity (🔴 must be fixed before merge, 🟠
+should be changed, 🟡 please check or consider, ⚪ minor), a `file:line` inside
+the diff the platform shows, and the parts Problem, Background and Suggestion. It
+sits in a code block of its own, ready to paste. After the report you can ask
+about a single point ("is this change OK?"); the answer starts with a verdict and
+gives comment text only where a comment makes sense.
+
+**Requested changes (C).** On your own PR, `pr-review <PR> requests` takes the
+open threads, checks each request like a finding (reproduced with a test where
+it is about behavior) and proposes to implement it or to argue against it. You
+select; the fix session first checks that the PR still merges, then implements
+one commit per request, test first, merges up through stacked branches and
+writes one reply per thread plus the list of threads to resolve once pushed.
+
 **CI.** Without a green CI result on the reviewed head commit a PR is never
 rated "ready to merge". A project without remote CI (no check in `project.md`
 runs `remote` or `both`) gets a passing `test-runner` run of build, tests and
@@ -359,9 +385,10 @@ on.
 
 **Report and sessions.** The report `.workflow/reviews/<PR id>.md` is the
 review's state and holds its handoff, so a long review handed over by the
-context guard continues in a new session. For your own PR (entry A) the review
-session ends once you have selected the findings to fix – answer there, or give
-the selection to a new session right away (`/dev-workflow:pr-review 123 fix 1, 3`).
+context guard continues in a new session. For your own PR (entries A and C) the
+review session ends once you have selected the findings to fix – answer there,
+or give the selection to a new session right away
+(`/dev-workflow:pr-review 123 fix 1, 3`).
 The fixes run in that new session, as new commits. Running `pr-review` again on
 a finished report is a re-review of the delta; the previous report is kept as
 `<PR id>-<head commit>.md`.
@@ -422,7 +449,7 @@ them flashes hardware, starts CI jobs, pushes or posts anything.
 |---|---|
 | Languages | conversation language (default German), everything else English |
 | General | locations of feature and bug documents, commit them or not, ticket CLI, conventions |
-| Git | base branch, branch naming, commit convention, commits by Claude yes/no, PR CLI |
+| Git | base branch, branch naming, commit convention, commits by Claude yes/no, PR CLI, read access to the PR discussion |
 | Build / Unit tests | commands, test location, framework |
 | Checks | any number of checks (clang-tidy, MISRA, warnings, formatting, docs build), each local/remote/both, command, how to fetch remote results, blocking or advisory |
 | Hardware tests | automated HW test command (optional), location of temporary HW tests, setup notes |

@@ -74,8 +74,22 @@ flash, never access hardware and never start CI jobs.
 - **Integration:** Do the parts fit together (initialization order, shared
   resources, error propagation across module boundaries)?
 - **Completeness:** Is the feature finished as a whole – no TODOs, placeholders,
-  commented-out parts; configuration updated? (Documentation details are the
-  `doc-checker`'s job; just make sure its result was taken into account.)
+  commented-out parts, no working material such as an implementation plan;
+  configuration updated? (Documentation details are the `doc-checker`'s job;
+  just make sure its result was taken into account.)
+- **Touched lines:** a defect in a line the PR touches counts even if it was
+  there before – whoever touches a line leaves it correct.
+- **Users:** Can an API or behavior change break callers? Search them in the
+  head and in the other remote branches (`git grep`); users outside the
+  repository cannot be seen – name the possible break.
+- **Beyond the topic:** changes outside the PR's evident purpose (dependency
+  versions, a CI definition losing configurations or tests, ignore rules broader
+  than intended); code compiled only in a configuration that neither the normal
+  build nor CI uses.
+- **The PR's own claims:** Do description, commit messages and the
+  justifications of suppressed findings match the code? A suppression wider than
+  needed (global instead of scoped or inline), or one for a finding that is easy
+  to fix? A wrong justification is worse than none.
 - **Non-functional:** timing, RAM/flash usage, runtime – where there are
   targets, is there evidence?
 - **Regression:** Can existing functionality be affected? Is there evidence

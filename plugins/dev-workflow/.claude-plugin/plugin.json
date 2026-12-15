@@ -1,6 +1,6 @@
 {
   "name": "dev-workflow",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Language- and tool-independent feature workflow: develop a concept (research only when needed), implement work packages, check them against concept and requirements, pass a quality gate, review the PR.",
   "author": {
     "name": "lauer"

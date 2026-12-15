@@ -30,6 +30,10 @@
 - Commits by Claude: yes | no
 - Push: always done by the developer (Claude suggests the command)
 - PR platform / CLI: <e.g. GitHub + gh, GitLab + glab, Bitbucket, Azure DevOps + az, none>
+- PR discussion (read-only): <command that prints description, comments, reviews and line
+  threads (file:line, open/resolved, commit), e.g. `gh pr view <n> --comments` plus
+  `gh api repos/{owner}/{repo}/pulls/<n>/comments`, or a script with a token from an
+  environment variable | empty = the user pastes them>
 
 ## Build
 

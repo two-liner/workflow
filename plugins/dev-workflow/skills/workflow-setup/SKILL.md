@@ -61,6 +61,9 @@ so it has to be right.
      into the file.
    - Which check findings block, which are advisory only?
    - May Claude commit? Pushing is always done by the user.
+   - PR platform: how can a PR's description and discussion (reviews, line
+     threads) be read – CLI, script or API with a token from an environment
+     variable? Read-only; comments are always posted by the user.
    - Ticket system: is there a CLI to read tickets (read-only)? Updating tickets
      is always done by the user.
    - Should `.workflow/project.md` and the feature/bug documents be committed

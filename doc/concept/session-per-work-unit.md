@@ -49,8 +49,8 @@ manual mode), desktop-app side sessions as a backend.
 | U2 concept | `/dev-workflow:feature-concept <f>` | concept approved, `progress.md` created | `concept.md` | interactive |
 | U3 work package | `/dev-workflow:feature-implement <f> [WP-n]` | WP `done` or `blocked`, waiting for the user, or handed over | `progress.md` | headless or interactive |
 | U4 finish | `/dev-workflow:feature-implement <f> finish` | traceability and `pr-description.md` written | `progress.md` | headless or interactive |
-| U5a PR review | `/dev-workflow:pr-review <PR> [depth]` | report written; entry A with findings: the user selected the findings to fix | `.workflow/reviews/<PR id>.md` | interactive |
-| U5b review fix | `/dev-workflow:pr-review <PR> [fix <numbers>]` (entry A) | the selected findings are fixed | `.workflow/reviews/<PR id>.md` | interactive |
+| U5a PR review | `/dev-workflow:pr-review <PR> [depth]` | report written; entry A or C with findings: the user selected the findings to fix | `.workflow/reviews/<PR id>.md` | interactive |
+| U5b review fix | `/dev-workflow:pr-review <PR> [fix <numbers>]` (entries A and C) | the selected findings are fixed | `.workflow/reviews/<PR id>.md` | interactive |
 | U6 bugfix analysis | `/dev-workflow:bugfix <id>` | root cause and fix plan await approval | `bug.md` | interactive |
 | U7 bugfix fix | `/dev-workflow:bugfix <id> approved` | fixed, gates passed, PR text written | `bug.md` | interactive |
 
@@ -308,8 +308,8 @@ repository from `tests/sandbox/make_sandbox.py`, plugin from `--plugin-dir`:
 - **E18** `PostToolUse` runs `async`; outside a workflow project no Python starts.
 - **E19** The orchestrator waits for a unit through a background command and its completion
   notification, never by polling; it reads state by search only.
-- **E20** `pr-review` entry A is cut at the selection of the findings, like the bugfix at the
-  approval.
+- **E20** `pr-review` entries A and C (own PR, requested changes) are cut at the selection of
+  the findings, like the bugfix at the approval.
 - **E21** Without remote CI, a local `test-runner` run on the reviewed head commit stands in
   for the green CI result.
 
